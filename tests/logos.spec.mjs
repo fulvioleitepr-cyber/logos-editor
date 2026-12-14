@@ -120,3 +120,19 @@ test('essential toolbar icons remain accessible',async({page})=>{
  const b=page.locator('#'+id);await expect(b).toBeVisible();await expect(b.locator('svg')).toHaveCount(1);await expect(b).toHaveAttribute('aria-label',/.+/);
  }
 });
+
+test('print media excludes UI and preserves complete document flow',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#premium700-toggle').click();
+ await page.locator('#paper').evaluate(el=>{el.innerHTML=Array.from({length:100},(_,i)=>'<p>Parágrafo de impressão '+i+'</p>').join('');el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.emulateMedia({media:'print'});
+ await expect(page.locator('#premium700')).toBeHidden();
+ await expect(page.locator('#logos-nav683')).toBeHidden();
+ await expect(page.locator('#writing686')).toBeHidden();
+ await expect(page.locator('#paper')).toBeVisible();
+ await expect(page.locator('#paper p')).toHaveCount(100);
+ await expect(page.locator('.workspace')).toHaveCSS('overflow-y','visible');
+ await expect(page.locator('.workspace')).toHaveCSS('margin-left','0px');
+ await expect(page.locator('#paper')).toHaveCSS('padding-top','0px');
+ await expect(page.locator('#paper')).toHaveCSS('zoom','1');
+});
