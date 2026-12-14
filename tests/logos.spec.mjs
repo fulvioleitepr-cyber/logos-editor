@@ -136,3 +136,19 @@ test('print media excludes UI and preserves complete document flow',async({page}
  await expect(page.locator('#paper')).toHaveCSS('padding-top','0px');
  await expect(page.locator('#paper')).toHaveCSS('zoom','1');
 });
+
+test('Word export generates a genuine DOCX archive',async({page},testInfo)=>{
+ test.setTimeout(90000);
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML='<h1>Teste de exportação</h1><p>Documento editável <strong>em negrito</strong>.</p><div data-page-break="1"></div><p>Segunda página.</p>';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ const downloadPromise=page.waitForEvent('download',{timeout:60000});
+ await page.getByRole('button',{name:'Exportar Word DOCX',exact:true}).click();
+ const download=await downloadPromise;
+ expect(download.suggestedFilename()).toMatch(/\.docx$/);
+ const path=testInfo.outputPath('export.docx');await download.saveAs(path);
+ const {execFileSync}=await import('node:child_process');
+ const xml=execFileSync('python3',['-c','import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print(z.read("word/document.xml").decode())',path],{encoding:'utf8'});
+ expect(xml).toContain('Teste de exportação');
+ expect(xml).toContain('Segunda página.');
+ expect(xml).toContain('w:type="page"');
+});
