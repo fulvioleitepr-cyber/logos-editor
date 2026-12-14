@@ -80,7 +80,7 @@ test('compact workspace panels and distraction-free focus',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.locator('#premium700-toggle').click();
  await expect(page.locator('#logos-nav683')).toHaveCSS('width','120px');
- await expect(page.locator('#premium700')).toHaveCSS('width','188px');
+ await expect(page.locator('#premium700')).toHaveCSS('width','160px');
  const before=await page.locator('.workspace').evaluate(e=>e.clientWidth);
  await page.locator('#focusMode').click();
  await expect(page.locator('#logos-nav683')).toBeHidden();
@@ -90,4 +90,33 @@ test('compact workspace panels and distraction-free focus',async({page})=>{
  await expect(page.locator('#premium700')).toBeVisible();
  await page.locator('#p700-close').click();
  await expect(page.locator('#premium700')).toBeHidden();
+});
+
+test('academic tools generate editable structure and reference',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').click();
+ await page.locator('#logos-academic703').click();
+ await page.getByRole('button',{name:'Estrutura acadêmica',exact:true}).click();
+ await page.locator('#a702-form [name=title]').fill('Pesquisa acadêmica');
+ await page.locator('#a702-form [name=general]').fill('Investigar o tema');
+ await page.locator('#a702-apply').click();
+ await expect(page.locator('#paper')).toContainText('Investigar o tema');
+ await expect(page.locator('#paper')).toContainText('Justificativa');
+ await page.getByRole('button',{name:'Gerar referência',exact:true}).click();
+ await page.locator('#a702-form [name=author]').fill('SILVA, João');
+ await page.locator('#a702-form [name=title]').fill('Livro de teste');
+ await page.locator('#a702-form [name=year]').fill('2026');
+ await page.locator('#a702-apply').click();
+ await expect(page.locator('#paper')).toContainText('Livro de teste');
+ await page.reload();
+ await expect(page.locator('#paper')).toContainText('Investigar o tema');
+ await expect(page.locator('#paper')).toContainText('Livro de teste');
+ expect(errors).toEqual([]);
+});
+test('essential toolbar icons remain accessible',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ for(const id of ['logos-header694','logos-footer694','logos-note683','image693-insert','proof691-open']){
+ const b=page.locator('#'+id);await expect(b).toBeVisible();await expect(b.locator('svg')).toHaveCount(1);await expect(b).toHaveAttribute('aria-label',/.+/);
+ }
 });
