@@ -22,3 +22,26 @@ test('fixed workspace and page layout',async({page})=>{
  expect(m.overflow).toBe('hidden');
  expect(m.scroll).toBeLessThanOrEqual(m.client+2);
 });
+
+test('insert image, resize, align, border and persist',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await expect(page.locator('#image693-insert')).toBeVisible();
+ const bytes=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=40;c.height=20;const x=c.getContext('2d');x.fillStyle='red';x.fillRect(0,0,40,20);return Array.from(atob(c.toDataURL('image/png').split(',')[1]),v=>v.charCodeAt(0))});
+ await page.locator('#paper').click();
+ await page.locator('#pic').setInputFiles({name:'teste.png',mimeType:'image/png',buffer:Buffer.from(bytes)});
+ await expect(page.locator('#paper img')).toHaveCount(1);
+ await expect(page.locator('#image693-panel')).toBeVisible();
+ await page.locator('#image693-width').fill('50');await page.locator('#image693-width').press('Tab');
+ await expect(page.locator('#paper img')).toHaveAttribute('data-image-width','50');
+ await page.locator('#image693-align').selectOption('right');
+ await expect(page.locator('#paper figure')).toHaveAttribute('data-image-align','right');
+ await page.locator('#image693-border').selectOption('2');
+ await expect(page.locator('#paper img')).toHaveAttribute('data-image-border','2');
+ await page.locator('#image693-rotate').click();
+ await expect.poll(()=>page.locator('#paper img').evaluate(el=>el.naturalWidth)).toBe(20);
+ await page.reload();
+ await expect(page.locator('#paper img')).toHaveAttribute('data-image-width','50');
+ await expect(page.locator('#paper figure')).toHaveAttribute('data-image-align','right');
+ expect(errors).toEqual([]);
+});
