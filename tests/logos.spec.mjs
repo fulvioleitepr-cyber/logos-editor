@@ -74,3 +74,20 @@ test('premium inspector opens, formats a paragraph and closes',async({page})=>{
  await expect(page.locator('#premium700')).toBeHidden();
  expect(errors).toEqual([]);
 });
+
+test('compact workspace panels and distraction-free focus',async({page})=>{
+ await page.setViewportSize({width:1180,height:820});
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#premium700-toggle').click();
+ await expect(page.locator('#logos-nav683')).toHaveCSS('width','120px');
+ await expect(page.locator('#premium700')).toHaveCSS('width','188px');
+ const before=await page.locator('.workspace').evaluate(e=>e.clientWidth);
+ await page.locator('#focusMode').click();
+ await expect(page.locator('#logos-nav683')).toBeHidden();
+ await expect(page.locator('#premium700')).toBeHidden();
+ await expect.poll(()=>page.locator('.workspace').evaluate(e=>e.clientWidth)).toBeGreaterThan(before);
+ await page.locator('#focusMode').click();
+ await expect(page.locator('#premium700')).toBeVisible();
+ await page.locator('#p700-close').click();
+ await expect(page.locator('#premium700')).toBeHidden();
+});
