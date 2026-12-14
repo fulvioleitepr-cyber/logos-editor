@@ -152,3 +152,15 @@ test('Word export generates a genuine DOCX archive',async({page},testInfo)=>{
  expect(xml).toContain('Segunda página.');
  expect(xml).toContain('w:type="page"');
 });
+
+test('failed archive preserves active document and prevents replacement',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').fill('Texto que não pode ser perdido');
+ const result=await page.evaluate(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new Error('quota simulated')};try{return {ok:archiveCurrent(),text:document.querySelector('#paper').innerText,status:document.querySelector('#status').textContent}}finally{Storage.prototype.setItem=original}});
+ expect(result.ok).toBe(false);expect(result.text).toContain('Texto que não pode ser perdido');expect(result.status).toContain('Falha ao arquivar');
+});
+test('local IndexedDB recovery stores current draft',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').fill('Rascunho de recuperação');
+ await expect.poll(()=>page.evaluate(()=>new Promise((resolve,reject)=>{const req=indexedDB.open('logos-recovery-v1',1);req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result;const q=db.transaction('snapshots','readonly').objectStore('snapshots').getAll();q.onsuccess=()=>{db.close();resolve(q.result.some(x=>x.draft.html.includes('Rascunho de recuperação')))};q.onerror=()=>reject(q.error)}}))).toBe(true);
+});
