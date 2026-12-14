@@ -45,3 +45,32 @@ test('insert image, resize, align, border and persist',async({page})=>{
  await expect(page.locator('#paper figure')).toHaveAttribute('data-image-align','right');
  expect(errors).toEqual([]);
 });
+
+test('independent header and footer controls preserve page metadata',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#logos-header694').click();
+ await expect(page.locator('#l66h')).toBeFocused();
+ await page.locator('#l66h').fill('Cabeçalho acadêmico');
+ await page.locator('#l66apply').click();
+ await page.locator('#logos-footer694').click();
+ await expect(page.locator('#l66f')).toBeFocused();
+ await page.locator('#l66f').fill('Rodapé acadêmico');
+ await page.locator('#l66apply').click();
+ await page.reload();
+ await page.locator('#logos-footer694').click();
+ await expect(page.locator('#l66h')).toHaveValue('Cabeçalho acadêmico');
+ await expect(page.locator('#l66f')).toHaveValue('Rodapé acadêmico');
+});
+test('premium inspector opens, formats a paragraph and closes',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML='<p>Parágrafo premium</p>';const r=document.createRange();r.selectNodeContents(el.firstElementChild);const s=getSelection();s.removeAllRanges();s.addRange(r);el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#premium700-toggle').click();
+ await expect(page.locator('#premium700')).toBeVisible();
+ await expect(page.locator('#p700-font')).toHaveValue('Times New Roman');
+ await page.locator('#p700-line').selectOption('2');
+ await expect(page.locator('#paper p')).toHaveCSS('line-height','32px');
+ await page.locator('#p700-close').click();
+ await expect(page.locator('#premium700')).toBeHidden();
+ expect(errors).toEqual([]);
+});
