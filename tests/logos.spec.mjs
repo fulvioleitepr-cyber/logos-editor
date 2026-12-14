@@ -162,5 +162,18 @@ test('failed archive preserves active document and prevents replacement',async({
 test('local IndexedDB recovery stores current draft',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.locator('#paper').fill('Rascunho de recuperação');
- await expect.poll(()=>page.evaluate(()=>new Promise((resolve,reject)=>{const req=indexedDB.open('logos-recovery-v1',1);req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result;const q=db.transaction('snapshots','readonly').objectStore('snapshots').getAll();q.onsuccess=()=>{db.close();resolve(q.result.some(x=>x.draft.html.includes('Rascunho de recuperação')))};q.onerror=()=>reject(q.error)}}))).toBe(true);
+ await expect.poll(()=>page.evaluate(()=>new Promise((resolve,reject)=>{const req=indexedDB.open('logos-recovery-v1',2);req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result;const q=db.transaction('snapshots','readonly').objectStore('snapshots').getAll();q.onsuccess=()=>{db.close();resolve(q.result.some(x=>x.draft.html.includes('Rascunho de recuperação')))};q.onerror=()=>reject(q.error)}}))).toBe(true);
+});
+
+test('experimental pagination creates multiple sheets without changing saved HTML',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML=Array.from({length:90},(_,i)=>'<p>Parágrafo '+i+' de teste da paginação.</p>').join('');el.dispatchEvent(new Event('input',{bubbles:true}));});
+ const before=await page.locator('#paper').innerHTML();
+ await page.locator('#engine710-toggle').click();
+ await expect(page.locator('#engine710-info')).toHaveText(/^[2-9][0-9]* folha/);
+ expect(await page.locator('#paper').innerHTML()).toBe(before);
+ await page.locator('#engine710-toggle').click();
+ expect(await page.locator('#paper').innerHTML()).toBe(before);
+ await page.reload();
+ expect(await page.locator('#paper').innerHTML()).toBe(before);
 });
