@@ -177,3 +177,14 @@ test('experimental pagination creates multiple sheets without changing saved HTM
  await page.reload();
  expect(await page.locator('#paper').innerHTML()).toBe(before);
 });
+
+test('Beta pagination spacing is suspended for export and restored afterward',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML=Array.from({length:90},(_,i)=>'<p>Parágrafo '+i+' de homologação.</p>').join('');el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#engine710-toggle').click();
+ await expect(page.locator('#engine710-info')).toHaveText(/^[2-9][0-9]* folha/);
+ await page.evaluate(()=>{window.testResume=window.logosSuspendPagination()});
+ await expect(page.locator('body')).not.toHaveClass(/engine710-active/);
+ await page.evaluate(()=>window.testResume());
+ await expect(page.locator('body')).toHaveClass(/engine710-active/);
+});
