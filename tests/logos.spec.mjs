@@ -468,3 +468,29 @@ test('professional replace does not change registered reference metadata or visi
  await expect(page.locator('#paper > p')).toHaveText('colégio');
  await expect(page.locator('#paper [data-logos-source715]')).toHaveText('instituição');
 });
+
+test('page orientation and size are visible, editable and persisted from writing toolbar',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await expect(page.locator('#logos725-orientation')).toHaveValue('Retrato');
+ await page.locator('#logos725-orientation').selectOption('Paisagem');
+ await expect(page.locator('#orientation')).toHaveValue('Paisagem');
+ expect(await page.locator('#paper').evaluate(e=>parseFloat(e.style.width))).toBeCloseTo(29.7);
+ await page.locator('#logos725-size').selectOption('A5');
+ await expect(page.locator('#paperSize')).toHaveValue('A5');
+ await page.reload();
+ await expect(page.locator('#logos725-orientation')).toHaveValue('Paisagem');
+ await expect(page.locator('#logos725-size')).toHaveValue('A5');
+});
+test.describe('desktop layout',()=>{
+ test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1});
+ test('compact desktop ribbon leaves room to write and retains four modes',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ const bounds=await page.locator('main.workspace').boundingBox();
+ expect(bounds.height).toBeGreaterThan(600);
+ await expect(page.locator('#logos717-modes button[data-mode]')).toHaveCount(4);
+ await expect(page.locator('#logos725-orientation')).toBeVisible();
+ expect((await page.locator('#fontFamily').boundingBox()).width).toBeGreaterThanOrEqual(170);
+ await page.locator('#logos725-orientation').selectOption('Paisagem');
+ await expect(page.locator('#orientation')).toHaveValue('Paisagem');
+ });
+});
