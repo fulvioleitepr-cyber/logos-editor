@@ -370,3 +370,29 @@ test('academic review analyzes selected criteria without modifying document',asy
  await page.getByRole('button',{name:'Minhas fontes',exact:true}).click();
  await expect(page.locator('#logos720-library')).toContainText('Nenhuma fonte encontrada');
 });
+
+test('manual references are sorted without losing formatting or moving appendices',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML='<h1>INTRODUÇÃO</h1><p>Texto original.</p><p><strong>REFERÊNCIAS</strong></p><p>SOUZA, Maria. <i>Obra B.</i></p><p>ALMEIDA, João. <b>Obra A.</b></p><h1>APÊNDICE A</h1><p>Material complementar.</p>';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
+ await page.getByRole('button',{name:'Ordenar referências',exact:true}).click();
+ await expect(page.locator('#paper > p').nth(2)).toContainText('ALMEIDA');
+ await expect(page.locator('#paper > p').nth(3)).toContainText('SOUZA');
+ await expect(page.locator('#paper b')).toHaveText('Obra A.');
+ await expect(page.locator('#paper i')).toHaveText('Obra B.');
+ await expect(page.locator('#paper > p').last()).toHaveText('Material complementar.');
+});
+test('academic table of contents recognizes imported plain titles and updates without duplication',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML='<p>RESUMO</p><p>Texto do resumo.</p><p>SUMÁRIO</p><p><b>1 INTRODUÇÃO</b></p><p>Texto original.</p><p>1.1 Objetivos</p><p>2 METODOLOGIA</p><p>REFERÊNCIAS</p>';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Sumário por títulos',exact:true}).click();
+ await expect(page.locator('#paper [data-logos-toc] a')).toHaveCount(4);
+ await expect(page.locator('#paper [data-logos-toc]')).not.toContainText('RESUMO');
+ await expect(page.locator('#paper h2')).toHaveText('1.1 Objetivos');
+ await page.getByRole('button',{name:'Sumário por títulos',exact:true}).click();
+ await expect(page.locator('#paper [data-logos-toc]')).toHaveCount(1);
+ await page.reload();
+ await expect(page.locator('#paper [data-logos-toc] a')).toHaveCount(4);
+});
