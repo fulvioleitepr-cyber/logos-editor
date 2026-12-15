@@ -396,3 +396,34 @@ test('academic table of contents recognizes imported plain titles and updates wi
  await page.reload();
  await expect(page.locator('#paper [data-logos-toc] a')).toHaveCount(4);
 });
+
+test('professional templates preserve the previous document and create an editable report',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').fill('Documento anterior preservado');
+ await page.locator('#logos722-open').click();
+ await expect(page.locator('#logos722-center button')).toHaveCount(6);
+ await page.locator('#logos722-center button').filter({hasText:'Modelos profissionais'}).click();
+ await page.locator('#logos722-dialog [name=kind]').selectOption('Relatório profissional');
+ await page.locator('#logos722-dialog [name=title]').fill('Relatório de atividades');
+ await page.locator('#logos722-dialog [name=body]').fill('Resultados do período');
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Criar documento',exact:true}).click();
+ await expect(page.locator('#paper')).toContainText('Relatório de atividades');
+ await expect(page.locator('#paper')).toContainText('Resultados do período');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('logos-library-v2')).docs.some(d=>d.html.includes('Documento anterior preservado')))).toBe(true);
+});
+test('professional replace previews matches, preserves marked citations and persists changes',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML='<p><strong>instituição</strong> e instituição.</p><blockquote>instituição</blockquote>';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#logos722-open').click();
+ await page.locator('#logos722-center button').filter({hasText:'Localizar e substituir'}).click();
+ await page.locator('#logos722-find [name=find]').fill('instituição');
+ await page.locator('#logos722-find [name=replace]').fill('colégio');
+ await expect(page.locator('#logos722-find-status')).toContainText('2 ocorrência');
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Substituir todas',exact:true}).click();
+ await expect(page.locator('#paper strong')).toHaveText('colégio');
+ await expect(page.locator('#paper blockquote')).toHaveText('instituição');
+ await page.reload();
+ await expect(page.locator('#paper strong')).toHaveText('colégio');
+});
