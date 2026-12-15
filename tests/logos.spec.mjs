@@ -79,8 +79,8 @@ test('compact workspace panels and distraction-free focus',async({page})=>{
  await page.setViewportSize({width:1180,height:820});
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.locator('#premium700-toggle').click();
- await expect(page.locator('#logos-nav683')).toHaveCSS('width','120px');
- await expect(page.locator('#premium700')).toHaveCSS('width','160px');
+ await expect(page.locator('#logos-nav683')).toHaveCSS('width','106px');
+ await expect(page.locator('#premium700')).toHaveCSS('width','120px');
  const before=await page.locator('.workspace').evaluate(e=>e.clientWidth);
  await page.locator('#focusMode').click();
  await expect(page.locator('#logos-nav683')).toBeHidden();
@@ -187,4 +187,16 @@ test('Beta pagination spacing is suspended for export and restored afterward',as
  await expect(page.locator('body')).not.toHaveClass(/engine710-active/);
  await page.evaluate(()=>window.testResume());
  await expect(page.locator('body')).toHaveClass(/engine710-active/);
+});
+
+test('Logos compact writing controls and zoom beyond fit',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await expect(page.locator('header>b').first()).toHaveText('Logos');
+ for(const name of ['Tachado','Sobrescrito','Subscrito'])await expect(page.locator('#fontbar').getByRole('button',{name,exact:true})).toBeVisible();
+ await expect(page.locator('#logos712-size')).toBeVisible();
+ await expect(page.locator('#writing686 select[aria-label="Estilo"]')).toBeHidden();
+ await page.locator('#zoom').evaluate(el=>{el.value='200';el.dispatchEvent(new Event('input',{bubbles:true}))});
+ await expect(page.locator('#z')).toHaveText('200%');
+ await expect(page.locator('.workspace')).toHaveCSS('overflow-x','auto');
+ await expect(page.locator('#paper')).toHaveCSS('zoom','2');
 });
