@@ -214,3 +214,27 @@ test('compact font selectors and line spacing icon',async({page})=>{
  await expect(page.locator('#writing686 .logos713-line svg')).toBeVisible();
  await expect(page.locator('#engine710-info')).toBeHidden();
 });
+
+test('academic wizard creates editable thesis and preserves previous document',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').fill('Documento anterior preservado');
+ await page.locator('#logos-academic703').click();
+ await page.getByRole('button',{name:'Assistente de trabalho acadêmico',exact:true}).click();
+ await page.locator('#a702-form [name=type]').selectOption('Dissertação de mestrado');
+ await page.locator('#a702-form [name=author]').fill('Maria da Silva');
+ await page.locator('#a702-form [name=title]').fill('Educação e pesquisa');
+ await page.locator('#a702-form [name=institution]').fill('Universidade de teste');
+ await page.locator('#a702-form [name=general]').fill('Investigar o problema');
+ page.once('dialog',d=>d.accept());
+ await page.locator('#a702-apply').click();
+ await expect(page.locator('#paper')).toContainText('Educação e pesquisa');
+ await expect(page.locator('#paper')).toContainText('ABSTRACT');
+ await expect(page.locator('#paper')).toContainText('Investigar o problema');
+ await expect(page.locator('#paper [data-logos-toc] a').first()).toHaveText('1 INTRODUÇÃO');
+ expect(await page.locator('#paper [data-page-break]').count()).toBeGreaterThan(5);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('logos-library-v2')).docs.some(d=>d.html.includes('Documento anterior preservado')))).toBe(true);
+ await page.reload();
+ await expect(page.locator('#paper')).toContainText('Educação e pesquisa');
+ await expect(page.locator('#logos714-credit')).toContainText('Fúlvio Leite');
+ await expect(page.locator('#fontbar [data-original-label="Mais"]')).toHaveCount(0);
+});
