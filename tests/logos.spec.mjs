@@ -444,3 +444,27 @@ test('manual zoom above 127 percent persists during editing, resizing, mode chan
  await expect(page.locator('#z')).toHaveText('200%');
  await expect(page.locator('main.workspace')).toHaveClass(/logos712-zoomed/);
 });
+
+test('fit page restores automatic zoom while manual zoom persists independently',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#zoom').evaluate(e=>{e.value='180';e.dispatchEvent(new Event('input',{bubbles:true}))});
+ await expect(page.locator('#z')).toHaveText('180%');
+ await page.locator('#fitPage').evaluate(e=>e.click());
+ await expect.poll(()=>page.locator('#zoom').evaluate(e=>Number(e.value))).toBeLessThanOrEqual(100);
+ expect(await page.evaluate(()=>localStorage.getItem('logos-view-zoom-v1'))).toBeNull();
+ await page.reload();
+ await expect(page.locator('main.workspace')).not.toHaveClass(/logos712-zoomed/);
+});
+test('professional replace does not change registered reference metadata or visible bibliography',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML='<p>instituição</p><h1>REFERÊNCIAS</h1><div data-logos-refs715="1"><p data-logos-source715="{}">instituição</p></div>';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#logos722-open').click();
+ await page.locator('#logos722-center button').filter({hasText:'Localizar e substituir'}).click();
+ await page.locator('#logos722-find [name=find]').fill('instituição');
+ await page.locator('#logos722-find [name=replace]').fill('colégio');
+ await expect(page.locator('#logos722-find-status')).toContainText('1 ocorrência');
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Substituir todas',exact:true}).click();
+ await expect(page.locator('#paper > p')).toHaveText('colégio');
+ await expect(page.locator('#paper [data-logos-source715]')).toHaveText('instituição');
+});
