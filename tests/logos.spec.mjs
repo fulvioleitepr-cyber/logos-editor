@@ -257,3 +257,21 @@ test('academic source registry links author-date citations and sorted references
  await expect(page.locator('#paper [data-logos-source715]')).toHaveCount(2);
  await expect(page.locator('#paper [data-logos-citation715]')).toHaveCount(1);
 });
+
+test('four workspaces preserve the active document and provide study and diagnostic tools',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').fill('Documento preservado entre ambientes');
+ const original=await page.locator('#paper').innerHTML();
+ const mode=page.locator('#logos717-modes');
+ await expect(mode.getByRole('button')).toHaveCount(4);
+ await mode.getByRole('button',{name:'Logos Academic',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Assistente de trabalho acadêmico',exact:true})).toBeVisible();
+ await mode.getByRole('button',{name:'Logos Study',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Fichamento',exact:true})).toBeVisible();
+ await mode.getByRole('button',{name:'Logos Intelligence',exact:true}).click();
+ await page.getByRole('button',{name:'Diagnóstico de escrita',exact:true}).click();
+ await expect(page.locator('#logos717-dialog')).toContainText('Palavras: 4');
+ await page.locator('#logos717-dialog').getByRole('button',{name:'Fechar',exact:true}).click();
+ await mode.getByRole('button',{name:'Logos Professional',exact:true}).click();
+ expect(await page.locator('#paper').innerHTML()).toBe(original);
+});
