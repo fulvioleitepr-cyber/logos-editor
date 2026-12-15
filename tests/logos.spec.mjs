@@ -494,3 +494,28 @@ test.describe('desktop layout',()=>{
  await expect(page.locator('#orientation')).toHaveValue('Paisagem');
  });
 });
+
+test('iPad retains touch layout and common page controls',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await expect(page.locator('body')).not.toHaveClass(/logos726-desktop/);
+ await expect(page.locator('#logos726-density')).toBeHidden();
+ await expect(page.locator('#logos725-orientation')).toBeVisible();
+ await expect(page.locator('#logos717-modes button[data-mode]')).toHaveCount(4);
+});
+test.describe('Mac adaptive layout',()=>{
+ test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1});
+ test('slim chrome, narrow inspector and reversible ribbon collapse',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await expect(page.locator('body')).toHaveClass(/logos726-desktop/);
+ expect((await page.locator('header').boundingBox()).height).toBeLessThanOrEqual(35);
+ await page.locator('#premium700-toggle').click();
+ await expect(page.locator('#premium700')).toBeVisible();
+ expect((await page.locator('#premium700').boundingBox()).width).toBeLessThanOrEqual(159);
+ const before=(await page.locator('main.workspace').boundingBox()).height;
+ await page.locator('#logos726-density').click();
+ await expect(page.locator('#fontbar')).toBeHidden();
+ expect((await page.locator('main.workspace').boundingBox()).height).toBeGreaterThan(before);
+ await page.locator('#logos726-density').click();
+ await expect(page.locator('#fontbar')).toBeVisible();
+ });
+});
