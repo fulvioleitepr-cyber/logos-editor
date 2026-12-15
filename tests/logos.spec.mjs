@@ -336,3 +336,37 @@ test('automatic checklist reviews only selected criteria and reports academic ch
  await page.getByRole('button',{name:'Alterar critérios',exact:true}).click();
  await expect(page.locator('#logos7110-checklist')).toBeVisible();
 });
+
+test('academic center opens all eight modules and methodology inserts a guided research plan',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').fill('Pesquisa acadêmica');
+ await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
+ await page.getByRole('button',{name:'Central acadêmica',exact:true}).click();
+ await expect(page.locator('#logos720-center button')).toHaveCount(8);
+ await page.locator('#logos720-center button').filter({hasText:'Metodologia'}).click();
+ await page.locator('#a702-form [name=theme]').fill('Filosofia da educação');
+ await page.locator('#a702-form [name=problem]').fill('Como se desenvolve a autonomia?');
+ await page.locator('#a702-form [name=approach]').selectOption('Qualitativa');
+ await page.locator('#a702-apply').click();
+ await expect(page.locator('#paper')).toContainText('PLANEJAMENTO DA PESQUISA');
+ await expect(page.locator('#paper')).toContainText('Filosofia da educação');
+ await expect(page.locator('#paper')).toContainText('Qualitativa');
+ await page.reload();
+ await expect(page.locator('#paper')).toContainText('Como se desenvolve a autonomia?');
+});
+test('academic review analyzes selected criteria without modifying document',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML='<h1>INTRODUÇÃO</h1><p>[Desenvolva o tema]</p>';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ const before=await page.locator('#paper').innerHTML();
+ await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
+ await page.getByRole('button',{name:'Revisão ABNT',exact:true}).click();
+ await page.locator('#logos720-review input[value=format]').uncheck();
+ await page.getByRole('button',{name:'Analisar trabalho',exact:true}).click();
+ await expect(page.locator('#logos720-review-result')).toContainText('METODOLOGIA');
+ await expect(page.locator('#logos720-review-result')).toContainText('Campos pendentes');
+ await expect(page.locator('#logos720-review-result')).not.toContainText('Configuração básica');
+ expect(await page.locator('#paper').innerHTML()).toBe(before);
+ await page.getByRole('button',{name:'Concluir',exact:true}).click();
+ await page.getByRole('button',{name:'Minhas fontes',exact:true}).click();
+ await expect(page.locator('#logos720-library')).toContainText('Nenhuma fonte encontrada');
+});
