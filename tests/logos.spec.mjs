@@ -238,3 +238,22 @@ test('academic wizard creates editable thesis and preserves previous document',a
  await expect(page.locator('#logos714-credit')).toContainText('Fúlvio Leite');
  await expect(page.locator('#fontbar [data-original-label="Mais"]')).toHaveCount(0);
 });
+
+test('academic source registry links author-date citations and sorted references',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML='<h1>INTRODUÇÃO</h1><p>Texto de pesquisa.</p><h1>REFERÊNCIAS</h1>';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#logos-academic703').click();
+ async function add(author,call,title){await page.getByRole('button',{name:'Cadastrar fonte ABNT',exact:true}).click();for(const [k,v] of Object.entries({author,call,title,year:'2024',place:'Recife',publisher:'Editora de teste'}))await page.locator('#a702-form [name='+k+']').fill(v);await page.locator('#a702-apply').click();}
+ await add('SOUZA, Ana','Souza','Obra B');await add('SILVA, João','Silva','Obra A');
+ await expect(page.locator('#paper [data-logos-source715]').first()).toContainText('SILVA, João');
+ await page.locator('#paper > p').first().click();
+ await page.getByRole('button',{name:'Inserir citação autor-data',exact:true}).click();
+ await page.locator('#a702-form [name=kind]').selectOption('Direta curta (até 3 linhas)');
+ await page.locator('#a702-form [name=page]').fill('25');
+ await page.locator('#a702-form [name=text]').fill('Trecho de teste');
+ await page.locator('#a702-apply').click();
+ await expect(page.locator('#paper [data-logos-citation715]')).toContainText('p. 25');
+ await page.reload();
+ await expect(page.locator('#paper [data-logos-source715]')).toHaveCount(2);
+ await expect(page.locator('#paper [data-logos-citation715]')).toHaveCount(1);
+});
