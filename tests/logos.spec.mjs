@@ -200,3 +200,17 @@ test('Logos compact writing controls and zoom beyond fit',async({page})=>{
  await expect(page.locator('.workspace')).toHaveCSS('overflow-x','auto');
  await expect(page.locator('#paper')).toHaveCSS('zoom','2');
 });
+
+test('compact font selectors and line spacing icon',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await expect(page.locator('#fontFamily')).toHaveCSS('width','112px');
+ await expect(page.locator('#logos712-size')).toHaveCSS('width','48px');
+ await page.locator('#premium700-toggle').click();
+ await expect(page.locator('select#p700-size')).toBeVisible();
+ await expect(page.locator('#p700-size option[value="24"]')).toHaveCount(1);
+ await page.locator('#paper').evaluate(el=>{el.innerHTML='<p>Texto para teste</p>';const r=document.createRange();r.selectNodeContents(el.firstElementChild);getSelection().removeAllRanges();getSelection().addRange(r);el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#p700-size').selectOption('24');
+ await expect(page.locator('#paper p font, #paper p span').first()).toHaveCSS('font-size','32px');
+ await expect(page.locator('#writing686 .logos713-line svg')).toBeVisible();
+ await expect(page.locator('#engine710-info')).toBeHidden();
+});
