@@ -291,3 +291,24 @@ test('Portuguese proofreading opens and applies selected corrections only',async
  await page.reload();
  await expect(page.locator('#paper strong')).toHaveText('Você');
 });
+
+test('proofreading protects literal quotations and supports undo',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML='<p><strong>Voce</strong> foi à partir de casa. O agente vai trabalhar. Quero mais não menos. “Voce é citado”.</p><p data-logos-reference="1">Voce, referência.</p><p data-note="1">Voce, nota.</p>';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();
+ await page.getByRole('button',{name:'Ortografia e gramática',exact:true}).click();
+ const results=page.locator('#logos718-results');
+ await expect(results.locator('section')).toHaveCount(2);
+ await results.locator('section').filter({hasText:'Crase'}).getByRole('button',{name:'Aplicar',exact:true}).click();
+ await expect(page.locator('#paper')).toContainText('a partir de casa');
+ await page.getByRole('button',{name:'Desfazer última',exact:true}).click();
+ await expect(page.locator('#paper')).toContainText('à partir de casa');
+ await results.locator('section').filter({hasText:'Acentuação'}).getByRole('button',{name:'Aplicar',exact:true}).click();
+ await expect(page.locator('#paper strong')).toHaveText('Você');
+ await expect(page.locator('#paper')).toContainText('“Voce é citado”');
+ await expect(page.locator('#paper [data-logos-reference]')).toContainText('Voce');
+ await expect(page.locator('#paper [data-note]')).toContainText('Voce');
+ await page.getByRole('button',{name:'Concluir',exact:true}).click();
+ await page.reload();
+ await expect(page.locator('#paper strong')).toHaveText('Você');
+});
