@@ -482,7 +482,7 @@ test('page orientation and size are visible, editable and persisted from writing
  await expect(page.locator('#logos725-size')).toHaveValue('A5');
 });
 test.describe('desktop layout',()=>{
- test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1});
+ test.use({...devices['Desktop Safari'],viewport:{width:1440,height:900},browserName:'webkit'});
  test('compact desktop ribbon leaves room to write and retains four modes',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  const bounds=await page.locator('main.workspace').boundingBox();
@@ -503,7 +503,7 @@ test('iPad retains touch layout and common page controls',async({page})=>{
  await expect(page.locator('#logos717-modes button[data-mode]')).toHaveCount(4);
 });
 test.describe('Mac adaptive layout',()=>{
- test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1});
+ test.use({...devices['Desktop Safari'],viewport:{width:1440,height:900},browserName:'webkit'});
  test('slim chrome, narrow inspector and reversible ribbon collapse',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await expect(page.locator('body')).toHaveClass(/logos726-desktop/);
@@ -518,4 +518,21 @@ test.describe('Mac adaptive layout',()=>{
  await page.locator('#logos726-density').click();
  await expect(page.locator('#fontbar')).toBeVisible();
  });
+});
+
+test('quick writing toolbar opens shared revision and statistics tools',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML='<p>Texto de teste.</p>';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#logos727-stats').click();
+ await expect(page.locator('#logos727-dialog')).toContainText('Palavras');
+ await expect(page.locator('#logos727-dialog')).toContainText('Caracteres com espaços');
+ await page.locator('#logos727-dialog').getByRole('button',{name:'Fechar',exact:true}).click();
+ await page.locator('#logos727-review').click();
+ await expect(page.locator('#logos717-dialog')).toBeVisible();
+});
+test('quick find and replace opens without switching workspaces',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#logos727-find').click();
+ await expect(page.locator('#logos722-find')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Logos Professional',exact:true})).toHaveAttribute('aria-pressed','true');
 });
