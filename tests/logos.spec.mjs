@@ -312,3 +312,27 @@ test('proofreading protects literal quotations and supports undo',async({page})=
  await page.reload();
  await expect(page.locator('#paper strong')).toHaveText('Você');
 });
+
+test('automatic checklist reviews only selected criteria and reports academic checks',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML='<h1>INTRODUÇÃO</h1><p>Voce conhece a excessão. Eles tem documentos.</p>';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();
+ await page.getByRole('button',{name:'Checklist de revisão',exact:true}).click();
+ await expect(page.locator('#logos7110-run')).toBeDisabled();
+ await page.locator('#logos7110-checklist input[value="Acentuação"]').check();
+ await page.locator('#logos7110-checklist input[value="estrutura"]').check();
+ await page.locator('#logos7110-checklist input[value="fontes"]').check();
+ await page.locator('#logos7110-checklist input[value="abnt"]').check();
+ await page.locator('#logos7110-run').click();
+ await expect(page.locator('#logos718-results > section')).toHaveCount(1);
+ await expect(page.locator('#logos718-results > section')).toContainText('Acentuação');
+ await expect(page.locator('#logos7110-report')).toContainText('Estrutura e legibilidade');
+ await expect(page.locator('#logos7110-report')).toContainText('Citações e referências');
+ await expect(page.locator('#logos7110-report')).toContainText('Configuração básica ABNT');
+ await expect(page.locator('#paper')).toContainText('Voce');
+ await page.locator('#logos718-results > section').getByRole('button',{name:'Aplicar',exact:true}).click();
+ await expect(page.locator('#paper')).toContainText('Você');
+ await expect(page.locator('#paper')).toContainText('excessão');
+ await page.getByRole('button',{name:'Alterar critérios',exact:true}).click();
+ await expect(page.locator('#logos7110-checklist')).toBeVisible();
+});
