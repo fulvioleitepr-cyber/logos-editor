@@ -275,3 +275,19 @@ test('four workspaces preserve the active document and provide study and diagnos
  await mode.getByRole('button',{name:'Logos Professional',exact:true}).click();
  expect(await page.locator('#paper').innerHTML()).toBe(original);
 });
+
+test('Portuguese proofreading opens and applies selected corrections only',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML='<p><strong>Voce</strong> conhece a excessão. Eles tem documentos.</p><blockquote>Voce tem uma citação.</blockquote>';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();
+ await page.getByRole('button',{name:'Ortografia e gramática',exact:true}).click();
+ await expect(page.locator('#logos717-dialog')).toBeVisible();
+ const result=page.locator('#logos718-results section').filter({hasText:'Acentuação'}).first();
+ await result.getByRole('button',{name:'Aplicar',exact:true}).click();
+ await expect(page.locator('#paper strong')).toHaveText('Você');
+ await expect(page.locator('#paper blockquote')).toContainText('Voce');
+ await expect(page.locator('#paper')).toContainText('excessão');
+ await page.getByRole('button',{name:'Concluir',exact:true}).click();
+ await page.reload();
+ await expect(page.locator('#paper strong')).toHaveText('Você');
+});
