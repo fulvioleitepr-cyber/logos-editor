@@ -427,3 +427,20 @@ test('professional replace previews matches, preserves marked citations and pers
  await page.reload();
  await expect(page.locator('#paper strong')).toHaveText('colégio');
 });
+
+test('manual zoom above 127 percent persists during editing, resizing, mode changes and reload',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#zoom').evaluate(e=>{e.value='160';e.dispatchEvent(new Event('input',{bubbles:true}))});
+ await expect(page.locator('#z')).toHaveText('160%');
+ await page.locator('#paper').fill('Texto com ampliação fixa.');
+ await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
+ await expect(page.locator('#z')).toHaveText('160%');
+ await page.setViewportSize({width:900,height:1100});
+ await expect(page.locator('#z')).toHaveText('160%');
+ await page.reload();
+ await expect(page.locator('#z')).toHaveText('160%');
+ expect(await page.locator('#paper').evaluate(e=>parseFloat(e.style.zoom))).toBeCloseTo(1.6);
+ await page.locator('#zoom').evaluate(e=>{e.value='200';e.dispatchEvent(new Event('input',{bubbles:true}))});
+ await expect(page.locator('#z')).toHaveText('200%');
+ await expect(page.locator('main.workspace')).toHaveClass(/logos712-zoomed/);
+});
