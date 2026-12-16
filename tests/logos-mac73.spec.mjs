@@ -1,7 +1,10 @@
 import { test, expect, devices } from '@playwright/test';
+const {defaultBrowserType: _desktopBrowser,...desktopSafari}=devices['Desktop Safari'];
+const {defaultBrowserType: _tabletBrowser,...ipadPro}=devices['iPad Pro 11'];
+test.use({browserName:'webkit'});
 const url='http://127.0.0.1:8765/index.html';
 test.describe('Mac 7.3 regression',()=>{
-  test.use({...devices['Desktop Safari'],viewport:{width:1440,height:900}});
+  test.use({...desktopSafari,viewport:{width:1440,height:900}});
   test('editing zoom never moves header, toolbar or footer; overflow stays in workspace',async({page})=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
@@ -43,7 +46,7 @@ test.describe('Mac 7.3 regression',()=>{
   });
 });
 test.describe('iPad isolation',()=>{
-  test.use({...devices['iPad Pro 11']});
+  test.use({...ipadPro});
   test('Mac preview cannot activate on touch iPad',async({page})=>{
     await page.goto(url+'?edition=mac');
     await expect(page.locator('html')).not.toHaveClass(/logos-mac73/);
