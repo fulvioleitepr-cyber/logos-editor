@@ -542,5 +542,24 @@ test('gold wordmark is unique and credit remains in footer',async({page})=>{
  await expect(page.locator('#logos728-brand')).toHaveText('Logos Edition');
  await expect(page.locator('#logos728-brand')).toHaveCSS('color','rgb(228, 194, 124)');
  await expect(page.locator('body > header')).not.toContainText('Fúlvio Leite');
- await expect(page.locator('footer #logos714-credit')).toContainText('7.2.9');
+ await expect(page.locator('footer #logos714-credit')).toContainText('7.2.10');
+});
+
+test.describe('Mac paragraph formatting',()=>{
+ test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1,userAgent:devices['Desktop Safari'].userAgent});
+ test('paragraph controls preserve other paragraphs and save chosen formatting',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').evaluate(el=>{el.innerHTML='<p>Primeiro parágrafo.</p><p>Segundo parágrafo.</p>';el.focus();const r=document.createRange();r.selectNodeContents(el.firstElementChild);r.collapse(true);getSelection().removeAllRanges();getSelection().addRange(r);el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#logos7210-open').click();
+ await expect(page.locator('#logos7210-dialog')).toBeVisible();
+ await page.locator('#logos7210-dialog select[name="textIndent"]').selectOption('1.25cm');
+ await page.locator('#logos7210-dialog select[name="marginBottom"]').selectOption('6pt');
+ await page.locator('#logos7210-dialog select[name="lineHeight"]').selectOption('2');
+ await page.locator('#logos7210-dialog').getByRole('button',{name:'Aplicar',exact:true}).click();
+ expect(await page.locator('#paper p').first().evaluate(e=>e.style.textIndent)).toBe('1.25cm');
+ expect(await page.locator('#paper p').nth(1).evaluate(e=>e.style.textIndent)).toBe('');
+ await page.reload();
+ expect(await page.locator('#paper p').first().evaluate(e=>e.style.textIndent)).toBe('1.25cm');
+ await expect(page.locator('#logos7210-pageinfo')).toHaveText('A4 · Retrato');
+ });
 });
