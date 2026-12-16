@@ -9,11 +9,16 @@ test.describe('Mac 7.3 regression',()=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
     await expect(page.locator('html')).toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.3 Mac');
+    await expect(page.locator('#logos714-credit')).toContainText('7.3.1 Mac');
     const measure=()=>page.evaluate(()=>{
       const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
       const w=document.querySelector('main.workspace');
-      const p=document.querySelector('#paper');return {styleZoom:p.style.zoom,computedZoom:getComputedStyle(p).getPropertyValue('zoom'),offset:p.offsetWidth,ruler:box('#ruler'),header:box('header'),fontbar:box('#fontbar'),writing:box('#writing686'),footer:box('footer'),workspace:box('main.workspace'),paper:box('#paper'),client:w.clientWidth,scroll:w.scrollWidth,root:document.documentElement.scrollWidth,viewport:innerWidth};
+      const p=document.querySelector('#paper'),raw=p.getBoundingClientRect(),scale=Number(getComputedStyle(p).zoom)||1;
+      const factor=Math.abs(scale-1)>0.005&&Math.abs(raw.width-p.offsetWidth)<1.5?scale:1;
+      const visual=[raw.x*factor,raw.y*factor,raw.width*factor,raw.height*factor].map(Math.round);
+      const area=w.getBoundingClientRect(),x=Math.max(area.left+6,visual[0]+8),y=Math.max(area.top+6,visual[1]+8);
+      const hit=document.elementFromPoint(x,y);
+      return {paperHit:!!hit&&(hit===p||p.contains(hit)),styleZoom:p.style.zoom,computedZoom:getComputedStyle(p).getPropertyValue('zoom'),offset:p.offsetWidth,ruler:box('#ruler'),header:box('header'),fontbar:box('#fontbar'),writing:box('#writing686'),footer:box('footer'),workspace:box('main.workspace'),paper:visual,client:w.clientWidth,scroll:w.scrollWidth,root:document.documentElement.scrollWidth,viewport:innerWidth};
     });
     await page.locator('#mac73-zoom-reset').click();
     const base=await measure();console.log('zoom baseline: '+JSON.stringify(base)); const samples=[];
@@ -25,7 +30,11 @@ test.describe('Mac 7.3 regression',()=>{
     for(const {value,current} of samples){
       for(const key of ['header','fontbar','writing','footer','workspace']) expect(current[key]).toEqual(base[key]);
       expect(current.root).toBeLessThanOrEqual(current.viewport+1);
+      expect(Number(current.computedZoom)).toBeCloseTo(value/100,2);
       expect(Math.abs(current.paper[2]-base.paper[2]*value/100)).toBeLessThan(4);
+      expect(Math.abs(current.ruler[2]-current.paper[2])).toBeLessThan(4);
+      expect(Math.abs(current.ruler[0]-current.paper[0])).toBeLessThan(4);
+      expect(current.paperHit).toBe(true);
       if(value===200)expect(current.scroll).toBeGreaterThan(current.client);
     }
     await page.locator('#mac73-zoom-reset').click();
@@ -40,11 +49,13 @@ test.describe('Mac 7.3 regression',()=>{
     await page.goto(url);
     const result=await page.evaluate(()=>{
       const w=document.querySelector('main.workspace').getBoundingClientRect(),f=document.querySelector('footer').getBoundingClientRect();
-      return {width:document.documentElement.scrollWidth,viewport:innerWidth,height:w.height,footer:f.bottom,viewportHeight:innerHeight};
+      const credit=document.getElementById('logos714-credit').getBoundingClientRect();return {width:document.documentElement.scrollWidth,viewport:innerWidth,height:w.height,footer:f.bottom,viewportHeight:innerHeight,creditRight:credit.right,creditBottom:credit.bottom};
     });
     expect(result.width).toBeLessThanOrEqual(result.viewport+1);
     expect(result.height).toBeGreaterThan(250);
     expect(Math.abs(result.footer-result.viewportHeight)).toBeLessThanOrEqual(2);
+    expect(result.creditRight).toBeLessThanOrEqual(result.viewport+2);
+    expect(result.creditBottom).toBeLessThanOrEqual(result.viewportHeight+2);
   });
 
 test('print media excludes UI and preserves complete document flow',async({page})=>{
