@@ -1,0 +1,24 @@
+name: Logos native Mac preview
+on:
+  push:
+    branches: [mac-native-preview]
+    paths: ['mac-native/**', '.github/workflows/logos-native-mac.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and package Apple Silicon
+        run: bash mac-native/build.sh
+      - name: Validate package
+        run: |
+          file "mac-native/dist/Logos Edition Preview.app/Contents/MacOS/LogosMac"
+          codesign --verify --strict "mac-native/dist/Logos Edition Preview.app"
+          hdiutil verify mac-native/dist/Logos-Mac-arm64-preview.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Logos-Mac-arm64-preview
+          path: |
+            mac-native/dist/*.zip
+            mac-native/dist/*.dmg
