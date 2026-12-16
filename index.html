@@ -135,7 +135,7 @@ body.nav683-open .workspace{margin-left:136px!important}
 const font=$('fontbar');const more=font.querySelector('[data-original-label="Mais"]');if(more){more.title='Mais: tachado, sobrescrito, subscrito e limpar formatação';more.setAttribute('aria-label',more.title)}
 const resetBusy=()=>{toolbarBusy=false};document.addEventListener('pointercancel',resetBusy,true);window.addEventListener('blur',resetBusy);
 const original=renderTools;renderTools=function(){original();if(currentMenu==='Academico')Array.from(t.querySelectorAll('button')).filter(b=>b.textContent==='Nota numerada').forEach(b=>b.remove());};renderTools();
-const footer=document.querySelector('footer');const state=document.createElement('span');state.id='logos714-credit';state.textContent='por Fúlvio Leite · 7.2.11 β';state.title='Logos 7.2.11 Beta · Fulvio Leite';state.style.cssText='font-size:10px;white-space:nowrap;color:#52627a';footer.append(state);
+const footer=document.querySelector('footer');const state=document.createElement('span');state.id='logos714-credit';state.textContent='por Fúlvio Leite · 7.2.12 β';state.title='Logos 7.2.12 Beta · Fulvio Leite';state.style.cssText='font-size:10px;white-space:nowrap;color:#52627a';footer.append(state);
 const notesButton=$('logos-note683');if(notesButton)notesButton.title='Inserir nota de rodapé (exportação Word nativa)';
 })();
 </script><style id="proof691-style">@media screen{
@@ -332,7 +332,7 @@ renderTools();
 }</style><script id="finish703-script">
 (()=>{p.removeAttribute('data-live702');const academic=[...tabs.querySelectorAll('button')].find(b=>b.textContent.trim()==='Acadêmico');if(academic){academic.id='logos-academic703';academic.title='Modelos acadêmicos, sumário, referências e ABNT'}
 const w=document.querySelector('.workspace');const status=$('logos-page683');function pageHint(){if(status)status.title='Contagem aproximada na edição contínua. Use Ver folhas para conferir páginas, margens e notas.'}pageHint();
-const refresh=document.createElement('button');refresh.id='update703';refresh.type='button';refresh.textContent='↻';refresh.title='Recarregar versão do editor';refresh.setAttribute('aria-label','Recarregar versão do editor');refresh.onclick=()=>{if(!save()){alert('Não foi possível salvar o documento. Exporte uma cópia antes de atualizar.');return}const url=new URL(location.href);url.searchParams.set('v','7211');url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};document.querySelector('footer').append(refresh);
+const refresh=document.createElement('button');refresh.id='update703';refresh.type='button';refresh.textContent='↻';refresh.title='Recarregar versão do editor';refresh.setAttribute('aria-label','Recarregar versão do editor');refresh.onclick=()=>{if(!save()){alert('Não foi possível salvar o documento. Exporte uma cópia antes de atualizar.');return}const url=new URL(location.href);url.searchParams.set('v','7212');url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};document.querySelector('footer').append(refresh);
 })();
 </script><style id="print704-style">@media print{
 html,body{display:block!important;position:static!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;background:white!important}
@@ -662,4 +662,4 @@ body.logos726-desktop.logos7211-reading main.workspace{margin-left:0!important;m
 body.logos726-desktop.logos7211-reading #logos7211-view{background:#e1e8f2!important}
 }@media print{#logos7211-view{display:none!important}}</style>
 <script id="logos7211-script">(()=>{const b=document.createElement('button');b.id='logos7211-view';b.type='button';b.textContent='Só documento';b.title='Recolher os dois painéis laterais sem alterar o documento';b.setAttribute('aria-pressed','false');document.querySelector('footer').insertBefore(b,$('focusMode'));b.onclick=()=>{const on=document.body.classList.toggle('logos7211-reading');b.textContent=on?'Mostrar painéis':'Só documento';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'))};})();</script>
-</body></html>
+<script id="logos7212-update">(()=>{const b=$('update703');b.title='Buscar atualização do Logos';b.onclick=async()=>{if(!save()){alert('Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();}catch{}const url=new URL('./index.html',location.href);url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};})();</script></body></html>
