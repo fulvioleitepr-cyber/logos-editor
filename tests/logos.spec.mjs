@@ -542,7 +542,7 @@ test('gold wordmark is unique and credit remains in footer',async({page})=>{
  await expect(page.locator('#logos728-brand')).toHaveText('Logos Edition');
  await expect(page.locator('#logos728-brand')).toHaveCSS('color','rgb(228, 194, 124)');
  await expect(page.locator('body > header')).not.toContainText('Fúlvio Leite');
- await expect(page.locator('footer #logos714-credit')).toContainText('7.2.13');
+ await expect(page.locator('footer #logos714-credit')).toContainText('7.2.14');
 });
 
 test.describe('Mac paragraph formatting',()=>{
@@ -565,10 +565,23 @@ test.describe('Mac paragraph formatting',()=>{
 });
 
 test('release check announces a newer version without reloading the active draft',async({page})=>{
- await page.route('**/release.json*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'7.2.14'})}));
+ await page.route('**/release.json*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'7.2.15'})}));
  await page.goto('http://127.0.0.1:8765/index.html');
- await expect(page.locator('#update703')).toContainText('Atualizar 7.2.14');
+ await expect(page.locator('#update703')).toContainText('Atualizar 7.2.15');
  await page.locator('#paper').fill('Documento preservado durante a consulta de atualização.');
  await expect(page.locator('#paper')).toContainText('Documento preservado');
- await expect(page.locator('footer #logos714-credit')).toContainText('7.2.13');
+ await expect(page.locator('footer #logos714-credit')).toContainText('7.2.14');
+});
+
+test.describe('Mac centered title',()=>{
+ test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1,userAgent:devices['Desktop Safari'].userAgent});
+ test('document title is centered and remains editable',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ const header=await page.locator('body > header').boundingBox();
+ const title=await page.locator('#name').boundingBox();
+ expect(Math.abs((title.x+title.width/2)-(header.x+header.width/2))).toBeLessThan(5);
+ await page.locator('#name').fill('Meu documento');
+ await page.reload();
+ await expect(page.locator('#name')).toHaveValue('Meu documento');
+ });
 });
