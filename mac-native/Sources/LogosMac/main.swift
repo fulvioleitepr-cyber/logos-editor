@@ -41,7 +41,7 @@ final class LogosDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
         let header = NSView()
         header.translatesAutoresizingMaskIntoConstraints = false
         let brand = NSTextField(labelWithString: "Logos Edition")
-        brand.font = NSFont(name: "Georgia-Bold", size: 18) ?? .systemFont(ofSize: 18, weight: .semibold)
+        brand.font = NSFont(name: "Georgia-Bold", size: 16) ?? .systemFont(ofSize: 16, weight: .semibold)
         brand.textColor = gold
         brand.alignment = .center
         brand.translatesAutoresizingMaskIntoConstraints = false
@@ -61,9 +61,9 @@ final class LogosDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate
             header.topAnchor.constraint(equalTo: root.topAnchor),
             header.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             header.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            header.heightAnchor.constraint(equalToConstant: 44),
+            header.heightAnchor.constraint(equalToConstant: 32),
             brand.centerXAnchor.constraint(equalTo: header.centerXAnchor),
-            brand.centerYAnchor.constraint(equalTo: header.centerYAnchor, constant: 3),
+            brand.centerYAnchor.constraint(equalTo: header.centerYAnchor, constant: 0),
             status.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 90),
             status.centerYAnchor.constraint(equalTo: brand.centerYAnchor),
             refresh.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -12),
