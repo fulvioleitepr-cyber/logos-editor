@@ -542,7 +542,7 @@ test('gold wordmark is unique and credit remains in footer',async({page})=>{
  await expect(page.locator('#logos728-brand')).toHaveText('Logos Edition');
  await expect(page.locator('#logos728-brand')).toHaveCSS('color','rgb(228, 194, 124)');
  await expect(page.locator('body > header')).not.toContainText('Fúlvio Leite');
- await expect(page.locator('footer #logos714-credit')).toContainText('7.2.12');
+ await expect(page.locator('footer #logos714-credit')).toContainText('7.2.13');
 });
 
 test.describe('Mac paragraph formatting',()=>{
@@ -562,4 +562,13 @@ test.describe('Mac paragraph formatting',()=>{
  expect(await page.locator('#paper p').first().evaluate(e=>e.style.textIndent)).toBe('1.25cm');
  await expect(page.locator('#logos7210-pageinfo')).toHaveText('A4 · Retrato');
  });
+});
+
+test('release check announces a newer version without reloading the active draft',async({page})=>{
+ await page.route('**/release.json*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'7.2.14'})}));
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await expect(page.locator('#update703')).toContainText('Atualizar 7.2.14');
+ await page.locator('#paper').fill('Documento preservado durante a consulta de atualização.');
+ await expect(page.locator('#paper')).toContainText('Documento preservado');
+ await expect(page.locator('footer #logos714-credit')).toContainText('7.2.13');
 });
