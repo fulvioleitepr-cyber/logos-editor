@@ -542,7 +542,7 @@ test('gold wordmark is unique and credit remains in footer',async({page})=>{
  await expect(page.locator('#logos728-brand')).toHaveText('Logos Edition');
  await expect(page.locator('#logos728-brand')).toHaveCSS('color','rgb(228, 194, 124)');
  await expect(page.locator('body > header')).not.toContainText('Fúlvio Leite');
- await expect(page.locator('footer #logos714-credit')).toContainText('7.2.20');
+ await expect(page.locator('footer #logos714-credit')).toContainText('7.2.21');
 });
 
 test.describe('Mac paragraph formatting',()=>{
@@ -565,12 +565,12 @@ test.describe('Mac paragraph formatting',()=>{
 });
 
 test('release check announces a newer version without reloading the active draft',async({page})=>{
- await page.route('**/release.json*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'7.2.21'})}));
+ await page.route('**/release.json*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'7.2.22'})}));
  await page.goto('http://127.0.0.1:8765/index.html');
- await expect(page.locator('#update703')).toContainText('Atualizar 7.2.21');
+ await expect(page.locator('#update703')).toContainText('Atualizar 7.2.22');
  await page.locator('#paper').fill('Documento preservado durante a consulta de atualização.');
  await expect(page.locator('#paper')).toContainText('Documento preservado');
- await expect(page.locator('footer #logos714-credit')).toContainText('7.2.20');
+ await expect(page.locator('footer #logos714-credit')).toContainText('7.2.21');
 });
 
 test.describe('Mac centered title',()=>{
@@ -591,3 +591,4 @@ test('predefined palettes apply actual selected text colors',async({page})=>{awa
 test('workspace descriptions and lower professional center',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');await expect(page.locator('#logos717-modes [data-mode="Academic"]')).toHaveAttribute('title',/ABNT/);await expect(page.locator('footer #logos722-open')).toBeAttached();await expect(page.locator('#logos717-modes button')).toHaveCount(4)});
 test('Guardian opens backup center without modifying document',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');await page.locator('#paper').fill('Documento protegido');await page.locator('#logos7219-backup').click();await expect(page.locator('#logos7219-dialog')).toBeVisible();await expect(page.locator('#logos7219-dialog')).toContainText('Exportar backup completo');await page.locator('#logos7219-dialog').getByRole('button',{name:'Fechar'}).click();await expect(page.locator('#paper')).toHaveText('Documento protegido')});
 test('symbol library offers hundreds of characters and inserts at saved cursor',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');await page.locator('#paper').fill('Logos ');await page.evaluate(()=>{const p=document.querySelector('#paper');p.focus();const r=document.createRange();r.selectNodeContents(p);r.collapse(false);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))});await page.locator('#logos7220-shortcut').click();expect(await page.locator('#logos7220-grid button').count()).toBeGreaterThan(250);await page.locator('#logos7220-category').selectOption('Grego');await page.locator('#logos7220-grid [data-symbol="λ"]').click();await expect(page.locator('#paper')).toContainText('Logos λ');await page.locator('#logos7220-shortcut').click();await page.locator('#logos7220-category').selectOption('Recentes');await expect(page.locator('#logos7220-grid [data-symbol="λ"]')).toBeVisible()});
+test('paragraph shading and list style choices',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');await page.locator('#paper').evaluate(p=>{p.innerHTML='<p>Beta</p><p>Alfa</p>';p.focus();const r=document.createRange();r.selectNodeContents(p.firstElementChild);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))});await page.locator('#logos7221-shading').click();await page.locator('#logos7221-dialog').getByRole('button',{name:'#FFF2CC',exact:true}).click();expect(await page.locator('#paper p').first().evaluate(e=>e.style.backgroundColor)).toBe('rgb(255, 242, 204)');await page.locator('#writing686 [aria-label="Lista numerada"]').click();await expect(page.locator('#logos7221-dialog')).toContainText('I. II. III.');await page.locator('#logos7221-dialog').getByRole('button',{name:'Cancelar'}).click();await expect(page.locator('#fontbar [aria-label="Sobrescrito"]')).toHaveAttribute('title',/acima/);await expect(page.locator('#logos7221-sort')).toBeAttached()});
