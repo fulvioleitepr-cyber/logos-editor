@@ -135,7 +135,7 @@ body.nav683-open .workspace{margin-left:136px!important}
 const font=$('fontbar');const more=font.querySelector('[data-original-label="Mais"]');if(more){more.title='Mais: tachado, sobrescrito, subscrito e limpar formatação';more.setAttribute('aria-label',more.title)}
 const resetBusy=()=>{toolbarBusy=false};document.addEventListener('pointercancel',resetBusy,true);window.addEventListener('blur',resetBusy);
 const original=renderTools;renderTools=function(){original();if(currentMenu==='Academico')Array.from(t.querySelectorAll('button')).filter(b=>b.textContent==='Nota numerada').forEach(b=>b.remove());};renderTools();
-const footer=document.querySelector('footer');const state=document.createElement('span');state.id='logos714-credit';state.textContent='por Fúlvio Leite · 7.2.10 β';state.title='Logos 7.2.10 Beta · Fulvio Leite';state.style.cssText='font-size:10px;white-space:nowrap;color:#52627a';footer.append(state);
+const footer=document.querySelector('footer');const state=document.createElement('span');state.id='logos714-credit';state.textContent='por Fúlvio Leite · 7.2.11 β';state.title='Logos 7.2.11 Beta · Fulvio Leite';state.style.cssText='font-size:10px;white-space:nowrap;color:#52627a';footer.append(state);
 const notesButton=$('logos-note683');if(notesButton)notesButton.title='Inserir nota de rodapé (exportação Word nativa)';
 })();
 </script><style id="proof691-style">@media screen{
@@ -332,7 +332,7 @@ renderTools();
 }</style><script id="finish703-script">
 (()=>{p.removeAttribute('data-live702');const academic=[...tabs.querySelectorAll('button')].find(b=>b.textContent.trim()==='Acadêmico');if(academic){academic.id='logos-academic703';academic.title='Modelos acadêmicos, sumário, referências e ABNT'}
 const w=document.querySelector('.workspace');const status=$('logos-page683');function pageHint(){if(status)status.title='Contagem aproximada na edição contínua. Use Ver folhas para conferir páginas, margens e notas.'}pageHint();
-const refresh=document.createElement('button');refresh.id='update703';refresh.type='button';refresh.textContent='↻';refresh.title='Recarregar versão do editor';refresh.setAttribute('aria-label','Recarregar versão do editor');refresh.onclick=()=>{if(!save()){alert('Não foi possível salvar o documento. Exporte uma cópia antes de atualizar.');return}const url=new URL(location.href);url.searchParams.set('v','7210');url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};document.querySelector('footer').append(refresh);
+const refresh=document.createElement('button');refresh.id='update703';refresh.type='button';refresh.textContent='↻';refresh.title='Recarregar versão do editor';refresh.setAttribute('aria-label','Recarregar versão do editor');refresh.onclick=()=>{if(!save()){alert('Não foi possível salvar o documento. Exporte uma cópia antes de atualizar.');return}const url=new URL(location.href);url.searchParams.set('v','7211');url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};document.querySelector('footer').append(refresh);
 })();
 </script><style id="print704-style">@media print{
 html,body{display:block!important;position:static!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;background:white!important}
@@ -641,4 +641,25 @@ function targets(){restore();const a=getSelection();if(!a.rangeCount)return [];c
 function open(){const nodes=targets();if(!nodes.length){s.textContent='Posicione o cursor em um parágrafo ou selecione o texto.';return}dialog.replaceChildren(make('h2','Formatação de parágrafo'),make('p',nodes.length+' parágrafo(s) selecionado(s).'));const form=make('form');for(const [key,label,opts] of fields){const l=make('label',label);const x=make('select');x.name=key;for(const [v,t] of opts)x.add(new Option(t,v));l.append(x);form.append(l)}const apply=make('button','Aplicar');apply.type='submit';const cancel=make('button','Cancelar');cancel.type='button';cancel.onclick=()=>dialog.close();form.append(apply,cancel);form.onsubmit=e=>{e.preventDefault();if(nodes.some(x=>!p.contains(x))){dialog.close();return}const old=nodes.map(x=>[x,x.getAttribute('style')]);for(const [key] of fields){const v=form.elements.namedItem(key).value;if(v)for(const x of nodes)x.style[key]=v}if(!save()){for(const [x,v] of old)v===null?x.removeAttribute('style'):x.setAttribute('style',v);save();alert('Não foi possível salvar. Alterações revertidas.');return}dialog.close();restore();p.dispatchEvent(new Event('input',{bubbles:true}));s.textContent='Formatação de parágrafo aplicada.'};dialog.append(form);dialog.showModal()}
 const b=make('button','Parágrafo');b.id='logos7210-open';b.type='button';b.title='Entrelinhas, espaçamento e recuo da primeira linha';b.onmousedown=e=>e.preventDefault();b.onclick=open;group.append(b);bar.insertBefore(group,page);preserveToolbarSelection(group);
 const foot=document.querySelector('footer');const indicator=make('span');indicator.id='logos7210-pageinfo';indicator.style.cssText='font-size:11px;white-space:nowrap;color:#405673;flex:none';foot.insertBefore(indicator,$('logos714-credit'));function sync(){indicator.textContent=$('paperSize').value+' · '+$('orientation').value}const old=syncPage;syncPage=function(){old();sync()};const ap=applyPage;applyPage=function(){ap();sync()};$('applyPage').onclick=applyPage;sync();})();</script>
+<style id="logos7211-desktop">@media screen{
+body.logos726-desktop>header{height:36px!important;min-height:36px!important}
+body.logos726-desktop #logos725-modedock{background:#f5f7fa!important;border-bottom:1px solid #d4deec;height:30px!important}
+body.logos726-desktop #logos717-modes{background:transparent!important;border:0!important;height:30px!important}
+body.logos726-desktop #logos717-modes button{color:#385171!important;border-radius:5px!important}
+body.logos726-desktop #logos717-modes button svg{stroke:#657a95}
+body.logos726-desktop #logos717-modes button[aria-pressed=true]{color:#102d54!important;background:#e1e8f2!important;border-color:#c4d1e1!important;box-shadow:inset 0 -2px #b99a60}
+body.logos726-desktop #logos717-modes button[aria-pressed=true] svg{stroke:#a17b35}
+body.logos726-desktop #logos722-open{background:#fff!important;color:#102d54!important}
+body.logos726-desktop #fontbar,body.logos726-desktop #writing686{background:#fff!important;gap:5px!important;padding-inline:10px!important}
+body.logos726-desktop #logos727-tools{margin-left:4px!important;padding-left:8px}
+body.logos726-desktop #logos-nav683{background:#f5f7fa!important}
+body.logos726-desktop main.workspace{background:#dce3ec!important}
+body.logos726-desktop #paper{box-shadow:0 2px 12px #10294d26;border-color:#ccd6e2}
+body.logos726-desktop #logos7211-view{display:inline-flex!important;align-items:center;gap:5px;font-size:11px!important;min-height:26px!important;padding:2px 7px!important}
+#logos7211-view{display:none!important}
+body.logos726-desktop.logos7211-reading #logos-nav683,body.logos726-desktop.logos7211-reading #premium700{display:none!important}
+body.logos726-desktop.logos7211-reading main.workspace{margin-left:0!important;margin-right:0!important}
+body.logos726-desktop.logos7211-reading #logos7211-view{background:#e1e8f2!important}
+}@media print{#logos7211-view{display:none!important}}</style>
+<script id="logos7211-script">(()=>{const b=document.createElement('button');b.id='logos7211-view';b.type='button';b.textContent='Só documento';b.title='Recolher os dois painéis laterais sem alterar o documento';b.setAttribute('aria-pressed','false');document.querySelector('footer').insertBefore(b,$('focusMode'));b.onclick=()=>{const on=document.body.classList.toggle('logos7211-reading');b.textContent=on?'Mostrar painéis':'Só documento';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'))};})();</script>
 </body></html>
