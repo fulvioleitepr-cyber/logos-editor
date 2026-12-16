@@ -542,7 +542,7 @@ test('gold wordmark is unique and credit remains in footer',async({page})=>{
  await expect(page.locator('#logos728-brand')).toHaveText('Logos Edition');
  await expect(page.locator('#logos728-brand')).toHaveCSS('color','rgb(228, 194, 124)');
  await expect(page.locator('body > header')).not.toContainText('Fúlvio Leite');
- await expect(page.locator('footer #logos714-credit')).toContainText('7.2.15');
+ await expect(page.locator('footer #logos714-credit')).toContainText('7.2.16');
 });
 
 test.describe('Mac paragraph formatting',()=>{
@@ -565,12 +565,12 @@ test.describe('Mac paragraph formatting',()=>{
 });
 
 test('release check announces a newer version without reloading the active draft',async({page})=>{
- await page.route('**/release.json*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'7.2.16'})}));
+ await page.route('**/release.json*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'7.2.17'})}));
  await page.goto('http://127.0.0.1:8765/index.html');
- await expect(page.locator('#update703')).toContainText('Atualizar 7.2.16');
+ await expect(page.locator('#update703')).toContainText('Atualizar 7.2.17');
  await page.locator('#paper').fill('Documento preservado durante a consulta de atualização.');
  await expect(page.locator('#paper')).toContainText('Documento preservado');
- await expect(page.locator('footer #logos714-credit')).toContainText('7.2.15');
+ await expect(page.locator('footer #logos714-credit')).toContainText('7.2.16');
 });
 
 test.describe('Mac centered title',()=>{
@@ -587,3 +587,4 @@ test.describe('Mac centered title',()=>{
 });
 
 test.describe('Mac uncluttered title',()=>{test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1,userAgent:devices['Desktop Safari'].userAgent});test('duplicate wordmark hidden and clear formatting explicitly labelled',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');await expect(page.locator('#logos728-brand')).toBeHidden();await expect(page.locator('#logos727-clear')).toHaveText('Limpar formato');await expect(page.locator('#name')).toBeVisible()})});
+test('predefined palettes apply actual selected text colors',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');await page.locator('#paper').fill('Teste de cores');const select=()=>page.evaluate(()=>{const p=document.querySelector('#paper');p.focus();const r=document.createRange();r.selectNodeContents(p);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))});await select();await page.locator('#logos7216-font').click();await page.locator('#logos7216-palette [data-color="#C00000"]').click();await expect(page.locator('#paper')).toContainText('Teste de cores');expect(await page.locator('#paper').evaluate(p=>[...p.querySelectorAll('*')].some(e=>getComputedStyle(e).color==='rgb(192, 0, 0)'))).toBe(true);await select();await page.locator('#logos7216-highlight').click();await page.locator('#logos7216-palette [data-color="#FFFF00"]').click();expect(await page.locator('#paper').evaluate(p=>[...p.querySelectorAll('*')].some(e=>getComputedStyle(e).backgroundColor==='rgb(255, 255, 0)'))).toBe(true);});
