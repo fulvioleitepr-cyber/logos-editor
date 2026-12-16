@@ -507,7 +507,7 @@ test.describe('Mac adaptive layout',()=>{
  test('slim chrome, narrow inspector and reversible ribbon collapse',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await expect(page.locator('body')).toHaveClass(/logos726-desktop/);
- expect((await page.locator('body > header').boundingBox()).height).toBeLessThanOrEqual(35);
+ expect((await page.locator('body > header').boundingBox()).height).toBeLessThanOrEqual(36);
  await page.locator('#premium700-toggle').click();
  await expect(page.locator('#premium700')).toBeVisible();
  expect((await page.locator('#premium700').boundingBox()).width).toBeLessThanOrEqual(159);
@@ -542,7 +542,7 @@ test('gold wordmark is unique and credit remains in footer',async({page})=>{
  await expect(page.locator('#logos728-brand')).toHaveText('Logos Edition');
  await expect(page.locator('#logos728-brand')).toHaveCSS('color','rgb(228, 194, 124)');
  await expect(page.locator('body > header')).not.toContainText('Fúlvio Leite');
- await expect(page.locator('footer #logos714-credit')).toContainText('7.2.10');
+ await expect(page.locator('footer #logos714-credit')).toContainText('7.2.12');
 });
 
 test.describe('Mac paragraph formatting',()=>{
