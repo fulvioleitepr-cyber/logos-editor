@@ -482,7 +482,7 @@ test('page orientation and size are visible, editable and persisted from writing
  await expect(page.locator('#logos725-size')).toHaveValue('A5');
 });
 test.describe('desktop layout',()=>{
- test.use({...devices['Desktop Safari'],viewport:{width:1440,height:900},browserName:'webkit'});
+ test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1,userAgent:devices['Desktop Safari'].userAgent});
  test('compact desktop ribbon leaves room to write and retains four modes',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  const bounds=await page.locator('main.workspace').boundingBox();
@@ -503,7 +503,7 @@ test('iPad retains touch layout and common page controls',async({page})=>{
  await expect(page.locator('#logos717-modes button[data-mode]')).toHaveCount(4);
 });
 test.describe('Mac adaptive layout',()=>{
- test.use({...devices['Desktop Safari'],viewport:{width:1440,height:900},browserName:'webkit'});
+ test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1,userAgent:devices['Desktop Safari'].userAgent});
  test('slim chrome, narrow inspector and reversible ribbon collapse',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await expect(page.locator('body')).toHaveClass(/logos726-desktop/);
@@ -535,4 +535,12 @@ test('quick find and replace opens without switching workspaces',async({page})=>
  await page.locator('#logos727-find').click();
  await expect(page.locator('#logos722-find')).toBeVisible();
  await expect(page.getByRole('button',{name:'Logos Professional',exact:true})).toHaveAttribute('aria-pressed','true');
+});
+
+test('gold wordmark is unique and credit remains in footer',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await expect(page.locator('#logos728-brand')).toHaveText('Logos Edition');
+ await expect(page.locator('#logos728-brand')).toHaveCSS('color','rgb(228, 194, 124)');
+ await expect(page.locator('body > header')).not.toContainText('Fúlvio Leite');
+ await expect(page.locator('footer #logos714-credit')).toContainText('7.2.8');
 });
