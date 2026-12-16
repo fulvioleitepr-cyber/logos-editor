@@ -542,7 +542,7 @@ test('gold wordmark is unique and credit remains in footer',async({page})=>{
  await expect(page.locator('#logos728-brand')).toHaveText('Logos Edition');
  await expect(page.locator('#logos728-brand')).toHaveCSS('color','rgb(228, 194, 124)');
  await expect(page.locator('body > header')).not.toContainText('Fúlvio Leite');
- await expect(page.locator('footer #logos714-credit')).toContainText('7.2.23');
+ await expect(page.locator('footer #logos714-credit')).toContainText('7.2.24');
 });
 
 test.describe('Mac paragraph formatting',()=>{
@@ -565,12 +565,12 @@ test.describe('Mac paragraph formatting',()=>{
 });
 
 test('release check announces a newer version without reloading the active draft',async({page})=>{
- await page.route('**/release.json*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'7.2.24'})}));
+ await page.route('**/release.json*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'7.2.25'})}));
  await page.goto('http://127.0.0.1:8765/index.html');
- await expect(page.locator('#update703')).toContainText('Atualizar 7.2.24');
+ await expect(page.locator('#update703')).toContainText('Atualizar 7.2.25');
  await page.locator('#paper').fill('Documento preservado durante a consulta de atualização.');
  await expect(page.locator('#paper')).toContainText('Documento preservado');
- await expect(page.locator('footer #logos714-credit')).toContainText('7.2.23');
+ await expect(page.locator('footer #logos714-credit')).toContainText('7.2.24');
 });
 
 test.describe('Mac centered title',()=>{
@@ -595,3 +595,4 @@ test('paragraph shading and list style choices',async({page})=>{await page.goto(
 test('clipboard toolbar inserts text at saved cursor via permission fallback',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');await page.locator('#paper').fill('Logos ');await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{readText:()=>Promise.reject(new Error('denied'))}});const p=document.querySelector('#paper');p.focus();const r=document.createRange();r.selectNodeContents(p);r.collapse(false);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))});await expect(page.locator('#logos7222-copy')).toBeVisible();await page.locator('#logos7222-paste').click();await page.locator('#logos7222-paste-dialog textarea').fill('Edition');await page.locator('#logos7222-insert').click();await expect(page.locator('#paper')).toContainText('Logos Edition')});
 test('six page number positions persist and configure print and preview',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');await page.locator('#logos7223-numbering').click();await page.locator('#l66n').check();await expect(page.locator('#l66pos')).toHaveValue('bottom');await page.locator('#l66pos').selectOption('bottom');await page.locator('#l66align').selectOption('center');await page.locator('#l66apply').click();await expect(page.locator('#printPage')).toContainText('@bottom-center');await page.reload();await page.locator('#logos7223-numbering').click();await expect(page.locator('#l66align')).toHaveValue('center');await page.locator('#l66pos').selectOption('top');await page.locator('#l66align').selectOption('left');await page.locator('#l66apply').click();await expect(page.locator('#printPage')).toContainText('@top-left')});
 test.describe('Desktop persistent clipboard and tooltips',()=>{test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1,userAgent:devices['Desktop Safari'].userAgent});test('copy paste remain visible and tooltip appears',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');await expect(page.locator('#logos7222-copy')).toBeInViewport();await expect(page.locator('#logos7222-paste')).toBeInViewport();await page.locator('#logos7222-copy').hover();await expect(page.locator('#logos7223-tooltip')).toContainText('Copiar seleção');await expect(page.locator('#logos7223-tooltip')).toBeVisible();await page.locator('#fontbar').evaluate(e=>e.scrollLeft=e.scrollWidth);await expect(page.locator('#logos7222-copy')).toBeInViewport()})});
+test.describe('Desktop enhanced hover',()=>{test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1,userAgent:devices['Desktop Safari'].userAgent});test('copy button highlights and magnifies icon without changing layout',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');const b=page.locator('#logos7222-copy');const before=await b.boundingBox();await b.hover();await expect(b).toHaveCSS('background-color','rgb(207, 221, 240)');await expect(b.locator('svg')).toHaveCSS('transform','matrix(1.22, 0, 0, 1.22, 0, 0)');expect((await b.boundingBox()).width).toBeCloseTo(before.width,0);await page.locator('#name').hover();await expect(b.locator('svg')).toHaveCSS('transform','none')})});
