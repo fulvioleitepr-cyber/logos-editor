@@ -123,7 +123,25 @@ test.describe('iPad isolation',()=>{
   test('Mac preview cannot activate on touch iPad',async({page})=>{
     await page.goto(url+'?edition=mac');
     await expect(page.locator('html')).not.toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.2.34');
+    await expect(page.locator('#logos714-credit')).toContainText('7.2.35');
     await expect(page.locator('#mac73-zoom-reset')).toHaveCount(0);
   });
+});
+
+test.describe('iPad 7.2.35 qualification',()=>{
+ test.use({...ipadPro});
+ test('document zoom keeps chrome and workspace fixed in both orientations',async({page})=>{
+  await page.goto(url);
+  await expect(page.locator('html')).toHaveClass(/logos-ipad/);
+  await expect(page.locator('#logos714-credit')).toContainText('7.2.35');
+  const measure=()=>page.evaluate(()=>{const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};const w=document.querySelector('main.workspace');return {chrome:['header','#fontbar','#writing686','footer','main.workspace'].map(box),root:document.documentElement.scrollWidth,viewport:innerWidth,scroll:w.scrollWidth,client:w.clientWidth,ruler:box('#ruler')[2],paper:document.querySelector('#paper').offsetWidth}});
+  for(const viewport of [{width:1194,height:834},{width:834,height:1194}]){
+   await page.setViewportSize(viewport);
+   const setZoom=async value=>{await page.locator('#zoom').evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},value);await expect(page.locator('#z')).toHaveText(value+'%')};
+   await setZoom(100);const base=await measure();
+   for(const value of [50,100,150,200]){await setZoom(value);const m=await measure();expect(m.chrome).toEqual(base.chrome);expect(m.root).toBeLessThanOrEqual(m.viewport+1);expect(Math.abs(m.ruler-m.paper*value/100)).toBeLessThan(4);if(value===200)expect(m.scroll).toBeGreaterThan(m.client)}
+  }
+  await page.locator('#fitPage').evaluate(e=>e.click());
+  await expect(page.locator('main.workspace')).not.toHaveClass(/logos712-zoomed/);
+ });
 });
