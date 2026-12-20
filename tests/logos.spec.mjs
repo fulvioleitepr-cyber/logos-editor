@@ -103,7 +103,7 @@ test('academic tools generate editable structure and reference',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.locator('#paper').click();
- await page.locator('#logos-academic703').click();
+ await page.locator('#logos717-modes [data-mode="Academic"]').click();
  await page.getByRole('button',{name:'Assistente acadêmico',exact:true}).click();
  await page.locator('#logos735-assistant button').filter({hasText:'Inserir estrutura de pesquisa'}).click();
  await page.locator('#a702-form [name=title]').fill('Pesquisa acadêmica');
@@ -226,7 +226,7 @@ test('compact font selectors and line spacing icon',async({page})=>{
 test('academic wizard creates editable thesis and preserves previous document',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.locator('#paper').fill('Documento anterior preservado');
- await page.locator('#logos-academic703').click();
+ await page.locator('#logos717-modes [data-mode="Academic"]').click();
  await page.getByRole('button',{name:'Assistente acadêmico',exact:true}).click();
  await page.locator('#logos735-assistant button').filter({hasText:'Novo trabalho completo'}).click();
  await page.locator('#a702-form [name=type]').selectOption('Dissertação de mestrado');
@@ -251,7 +251,7 @@ test('academic wizard creates editable thesis and preserves previous document',a
 test('academic source registry links author-date citations and sorted references',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.locator('#paper').evaluate(el=>{el.innerHTML='<h1>INTRODUÇÃO</h1><p>Texto de pesquisa.</p><h1>REFERÊNCIAS</h1>';el.dispatchEvent(new Event('input',{bubbles:true}));});
- await page.locator('#logos-academic703').click();
+ await page.locator('#logos717-modes [data-mode="Academic"]').click();
  async function add(author,call,title){await page.getByRole('button',{name:'Cadastrar fonte ABNT',exact:true}).click();for(const [k,v] of Object.entries({author,call,title,year:'2024',place:'Recife',publisher:'Editora de teste'}))await page.locator('#a702-form [name='+k+']').fill(v);await page.locator('#a702-apply').click();}
  await add('SOUZA, Ana','Souza','Obra B');await add('SILVA, João','Silva','Obra A');
  await expect(page.locator('#paper [data-logos-source715]').first()).toContainText('SILVA, João');
@@ -873,4 +873,19 @@ test('iPad maximum writing area with keyboard closed preserves zoom, geometry, a
   await expect(page.locator('#ipad7257-bars')).toBeHidden();
   await expect(page.locator('#paper')).toHaveText('Área máxima sem teclado');
  }
+});
+
+test('iPad keeps just one Academic entry and Exibir retains its tools',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await expect(page.locator('#tabs #logos-academic703')).toHaveCount(0);
+ const academic=page.locator('#logos717-modes [data-mode="Academic"]');
+ await expect(academic).toHaveCount(1);await expect(academic).toBeVisible();
+ await academic.click();await expect(academic).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('button',{name:'Assistente acadêmico',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Montar sumário',exact:true})).toBeVisible();
+ const view=page.locator('#tabs button').filter({hasText:/^Exibir$/});
+ await expect(view).toHaveCount(1);await view.click();
+ await expect(page.locator('#logos717-modes [data-mode="Professional"]')).toHaveAttribute('aria-pressed','true');
+ await academic.click();await expect(academic).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('button',{name:'Cadastrar fonte ABNT',exact:true})).toBeVisible();
 });
