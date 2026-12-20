@@ -789,15 +789,29 @@ test('iPad keyboard visual viewport leaves room to write and can reopen the seco
  await expect(page.locator('#ipad7251-bars')).toBeVisible();
  await expect(page.locator('#logos725-modedock')).toBeHidden();
  await expect(page.locator('#writing686')).toBeHidden();
- expect((await page.locator('main.workspace').boundingBox()).height).toBeGreaterThan(190);
+ await expect(page.locator('#fontbar')).toBeHidden();
+ await expect(page.locator('#ruler')).toBeHidden();
+ await expect(page.locator('body > footer')).toBeHidden();
+ const space=await page.evaluate(()=>{
+  const work=document.querySelector('main.workspace'),ruler=document.querySelector('#ruler'),paper=document.querySelector('#paper'),sheet=document.querySelector('#ipad7256-writing-space').sheet;
+  const measure=()=>{const s=getComputedStyle(work),p=getComputedStyle(paper);return {usable:work.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom)-ruler.getBoundingClientRect().height,geometry:[p.width,p.paddingTop,p.paddingRight,p.paddingBottom,p.paddingLeft,p.zoom]}};
+  const compact=measure();
+  sheet.disabled=true;const previous=measure();sheet.disabled=false;
+  return {compact,previous,gain:(compact.usable-previous.usable)/previous.usable};
+ });
+ console.log('iPad writing space:',JSON.stringify(space));
+ expect(space.gain).toBeGreaterThanOrEqual(.30);
+ expect(space.compact.geometry).toEqual(space.previous.geometry);
  const toggle=page.locator('#ipad7251-bars');
  await toggle.evaluate(b=>b.click());await expect(toggle).toHaveAttribute('aria-expanded','true');
  await expect(page.locator('#writing686')).toBeVisible();await expect(page.locator('#logos725-page')).toBeVisible();
+ await expect(page.locator('#fontbar')).toBeVisible();await expect(page.locator('#ruler')).toBeVisible();await expect(page.locator('body > footer')).toBeVisible();
  await toggle.evaluate(b=>b.click());await expect(page.locator('#writing686')).toBeHidden();
  await page.evaluate(()=>window.simulateLogosKeyboard(360,12));
  await expect.poll(()=>page.locator('body').evaluate(e=>e.style.getPropertyValue('--logos7248-left'))).toBe('12px');
  await page.evaluate(()=>window.simulateLogosKeyboard(834));
  await expect(page.locator('body')).not.toHaveClass(/logos7251-keyboard/);await expect(page.locator('#writing686')).toBeVisible();
+ await expect(page.locator('#fontbar')).toBeVisible();await expect(page.locator('#ruler')).toBeVisible();await expect(page.locator('body > footer')).toBeVisible();
  await expect(page.locator('#paper')).toHaveText('Texto de teste para o teclado');
 });
 
