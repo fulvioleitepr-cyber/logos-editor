@@ -104,7 +104,8 @@ test('academic tools generate editable structure and reference',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.locator('#paper').click();
  await page.locator('#logos-academic703').click();
- await page.getByRole('button',{name:'Estrutura acadêmica',exact:true}).click();
+ await page.getByRole('button',{name:'Assistente acadêmico',exact:true}).click();
+ await page.locator('#logos735-assistant button').filter({hasText:'Inserir estrutura de pesquisa'}).click();
  await page.locator('#a702-form [name=title]').fill('Pesquisa acadêmica');
  await page.locator('#a702-form [name=general]').fill('Investigar o tema');
  await page.locator('#a702-apply').click();
@@ -226,7 +227,8 @@ test('academic wizard creates editable thesis and preserves previous document',a
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.locator('#paper').fill('Documento anterior preservado');
  await page.locator('#logos-academic703').click();
- await page.getByRole('button',{name:'Assistente de trabalho acadêmico',exact:true}).click();
+ await page.getByRole('button',{name:'Assistente acadêmico',exact:true}).click();
+ await page.locator('#logos735-assistant button').filter({hasText:'Novo trabalho completo'}).click();
  await page.locator('#a702-form [name=type]').selectOption('Dissertação de mestrado');
  await page.locator('#a702-form [name=author]').fill('Maria da Silva');
  await page.locator('#a702-form [name=title]').fill('Educação e pesquisa');
@@ -272,7 +274,7 @@ test('four workspaces preserve the active document and provide study and diagnos
  const mode=page.locator('#logos717-modes');
  await expect(mode.getByRole('button')).toHaveCount(4);
  await mode.getByRole('button',{name:'Logos Academic',exact:true}).click();
- await expect(page.getByRole('button',{name:'Assistente de trabalho acadêmico',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Assistente acadêmico',exact:true})).toBeVisible();
  await mode.getByRole('button',{name:'Logos Study',exact:true}).click();
  await expect(page.getByRole('button',{name:'Fichamento',exact:true})).toBeVisible();
  await mode.getByRole('button',{name:'Logos Intelligence',exact:true}).click();
@@ -344,12 +346,12 @@ test('automatic checklist reviews only selected criteria and reports academic ch
  await expect(page.locator('#logos7110-checklist')).toBeVisible();
 });
 
-test('academic center opens all nine modules and methodology inserts a guided research plan',async({page})=>{
+test('academic center opens all eight modules and methodology inserts a guided research plan',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.locator('#paper').fill('Pesquisa acadêmica');
  await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
  await page.getByRole('button',{name:'Central acadêmica',exact:true}).click();
- await expect(page.locator('#logos720-center button')).toHaveCount(9);
+ await expect(page.locator('#logos720-center button')).toHaveCount(8);
  await page.locator('#logos720-center button').filter({hasText:'Metodologia'}).click();
  await page.locator('#a702-form [name=theme]').fill('Filosofia da educação');
  await page.locator('#a702-form [name=problem]').fill('Como se desenvolve a autonomia?');

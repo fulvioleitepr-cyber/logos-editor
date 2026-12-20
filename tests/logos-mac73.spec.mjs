@@ -9,7 +9,7 @@ test.describe('Mac 7.3 regression',()=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
     await expect(page.locator('html')).toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.3.4 Mac');
+    await expect(page.locator('#logos714-credit')).toContainText('7.3.5 Mac');
     const measure=()=>page.evaluate(()=>{
       const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
       const w=document.querySelector('main.workspace');
@@ -159,17 +159,17 @@ test.describe('iPad isolation',()=>{
   test('Mac preview cannot activate on touch iPad',async({page})=>{
     await page.goto(url+'?edition=mac');
     await expect(page.locator('html')).not.toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.2.37');
+    await expect(page.locator('#logos714-credit')).toContainText('7.2.38');
     await expect(page.locator('#mac73-zoom-reset')).toHaveCount(0);
   });
 });
 
-test.describe('iPad 7.2.37 qualification',()=>{
+test.describe('iPad 7.2.38 qualification',()=>{
  test.use({...ipadPro});
  test('document zoom keeps chrome and workspace fixed in both orientations',async({page})=>{
   await page.goto(url);
   await expect(page.locator('html')).toHaveClass(/logos-ipad/);
-  await expect(page.locator('#logos714-credit')).toContainText('7.2.37');
+  await expect(page.locator('#logos714-credit')).toContainText('7.2.38');
   const measure=()=>page.evaluate(()=>{const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};const w=document.querySelector('main.workspace');return {chrome:['header','#fontbar','#writing686','footer','main.workspace'].map(box),root:document.documentElement.scrollWidth,viewport:innerWidth,scroll:w.scrollWidth,client:w.clientWidth,ruler:box('#ruler')[2],paper:document.querySelector('#paper').offsetWidth}});
   for(const viewport of [{width:1194,height:834},{width:834,height:1194}]){
    await page.setViewportSize(viewport);
@@ -203,7 +203,8 @@ test.describe('Biblioteca de pesquisa — Academic',()=>{
   await expect(page.locator('#logos733-message')).toContainText('2 já existente(s)');
   expect(await page.locator('#paper').innerHTML()).toBe(before);
   await page.getByRole('button',{name:'Fechar',exact:true}).click();
-  await page.getByRole('button',{name:'Assistente de trabalho acadêmico',exact:true}).click();
+  await page.getByRole('button',{name:'Assistente acadêmico',exact:true}).click();
+  await page.locator('#logos735-assistant button').filter({hasText:'Novo trabalho completo'}).click();
   await page.locator('#a702-form [name=title]').fill('Nova pesquisa');
   page.once('dialog',d=>d.accept());
   await page.locator('#a702-apply').click();
@@ -293,7 +294,7 @@ test.describe('Biblioteca de pesquisa — iPad',()=>{
  });
 });
 
-test.describe('Mac 7.3.4 compact chrome',()=>{
+test.describe('Mac 7.3.5 compact chrome',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  test('header and footer stay in a single 26 px row at desktop and compact window sizes',async({page})=>{
   await page.goto(url);
@@ -324,5 +325,66 @@ test.describe('Mac 7.3.4 compact chrome',()=>{
   await page.locator('#l66h').fill('Alteração cancelada');await page.locator('#l66cancel').click();
   await button.click();await expect(page.locator('#l66h')).toHaveValue('Cabeçalho de teste Mac');await page.locator('#l66cancel').click();
   expect(errors).toEqual([]);
+ });
+});
+
+test.describe('Academic 7.3.5 regression',()=>{
+ test.use({...desktopSafari,viewport:{width:1440,height:900}});
+ const open=async page=>page.getByRole('button',{name:'Logos Academic',exact:true}).click();
+ const cite=async page=>page.getByRole('button',{name:'Inserir citação autor-data',exact:true}).click();
+ const selectText=async(page,selector,start,end)=>page.locator(selector).evaluate((e,[a,b])=>{const r=document.createRange();r.setStart(e.firstChild,a);r.setEnd(e.firstChild,b);const p=document.querySelector('#paper');p.focus();getSelection().removeAllRanges();getSelection().addRange(r)},[start,end]);
+ const register=async page=>{for(const [k,v] of Object.entries({author:'SILVA, João; SOUZA, Ana',call:'Silva; Souza',title:'Obra de teste',year:'2024',place:'Recife',publisher:'Editora de teste'}))await page.locator('#a702-form [name='+k+']').fill(v);await page.locator('#a702-apply').click()};
+ test('author-date citation prompts for a source, preserves the selected text and links the registered work',async({page})=>{
+  await page.goto(url);await page.locator('#paper').evaluate(p=>{p.innerHTML='<p id="test-phrase"><b>Texto original</b> permanece.</p>';p.dispatchEvent(new Event('input',{bubbles:true}))});await open(page);
+  await selectText(page,'#test-phrase b',0,14);
+  await cite(page);await expect(page.locator('#academic702-dialog')).toContainText('Cadastre primeiro');
+  await page.locator('#academic702-dialog').getByRole('button',{name:'Cadastrar fonte ABNT',exact:true}).click();await register(page);
+  await expect(page.locator('#logos735-cite-preview')).toContainText('(Silva; Souza, 2024)');
+  await expect(page.locator('#a702-form [name=placement]')).toHaveValue('Preservar texto e inserir depois');
+  await page.locator('#a702-apply').click();
+  await expect(page.locator('#test-phrase b')).toContainText('Texto original');
+  await expect(page.locator('#test-phrase')).toContainText('Texto original (Silva; Souza, 2024)');
+  await expect(page.locator('#test-phrase')).toContainText('permanece.');
+  const linked=await page.locator('#paper').evaluate(p=>JSON.parse(p.querySelector('[data-logos-source715]').dataset.logosSource715).id===p.querySelector('[data-logos-citation715]').dataset.logosCitation715);
+  expect(linked).toBe(true);await page.reload();await expect(page.locator('#paper [data-logos-citation715]')).toContainText('(Silva; Souza, 2024)');
+ });
+ test('direct citation validates before closing and long citation preserves surrounding paragraph text',async({page})=>{
+  await page.goto(url);await page.locator('#paper').evaluate(p=>{p.innerHTML='<p id="test-split">ANTES TRECHO DE TESTE DEPOIS</p>';p.dispatchEvent(new Event('input',{bubbles:true}))});await open(page);
+  await page.getByRole('button',{name:'Cadastrar fonte ABNT',exact:true}).click();await register(page);
+  await selectText(page,'#test-split',6,21);await cite(page);
+  await page.locator('#a702-form [name=kind]').selectOption('Direta longa (mais de 3 linhas)');
+  await page.locator('#a702-form [name=page]').fill('42');
+  page.once('dialog',d=>d.accept());await page.locator('#a702-apply').click();
+  await expect(page.locator('#a702-form')).toBeVisible();await expect(page.locator('#a702-form [name=page]')).toHaveValue('42');
+  await page.locator('#a702-form [name=placement]').selectOption('Substituir seleção explicitamente');
+  await expect(page.locator('#logos735-cite-preview')).toContainText('TRECHO DE TESTE');
+  await page.locator('#a702-apply').click();
+  await expect(page.locator('#paper > blockquote[data-logos-citation715]')).toContainText('TRECHO DE TESTE (Silva; Souza, 2024, p. 42)');
+  await expect(page.locator('#test-split')).toHaveText('ANTES ');
+  await expect(page.locator('#paper > blockquote + p')).toContainText('DEPOIS');
+  await expect(page.locator('#paper > blockquote + p')).not.toHaveAttribute('id','test-split');
+  await page.reload();await expect(page.locator('#paper > blockquote[data-logos-citation715]')).toHaveCount(1);
+ });
+ test('table of contents computes estimated sheets, updates titles and preserves a single navigable index',async({page})=>{
+  await page.goto(url);await page.locator('#paper').evaluate(p=>{p.innerHTML='<div data-logos-toc="1"><p>SUMÁRIO</p></div><div data-page-break="1"></div><h1>1 INTRODUÇÃO</h1><p>Texto da introdução.</p><div data-page-break="1"></div><h1>2 METODOLOGIA</h1><p>Texto da metodologia.</p>';p.dispatchEvent(new Event('input',{bubbles:true}))});await open(page);
+  await page.getByRole('button',{name:'Sumário por títulos',exact:true}).click();const toc=page.locator('#paper [data-logos-toc]');
+  await expect(toc.locator('[data-logos-toc-page]')).toHaveText(['2','3']);
+  const links=toc.locator('a');await expect(links).toHaveText(['1 INTRODUÇÃO','2 METODOLOGIA']);
+  await page.locator('#paper h1').last().evaluate(e=>{e.textContent='2 MÉTODO';e.dispatchEvent(new Event('input',{bubbles:true}))});
+  await page.getByRole('button',{name:'Sumário por títulos',exact:true}).click();await expect(toc).toHaveCount(1);await expect(links.last()).toHaveText('2 MÉTODO');await expect(toc.locator('[data-logos-toc-page]')).toHaveText(['2','3']);
+  await links.last().click();
+  const nav=await page.evaluate(()=>{const link=document.querySelector('[data-logos-toc] a:last-of-type');const links=[...document.querySelectorAll('[data-logos-toc] a')];return links.every(a=>document.getElementById(a.getAttribute('href').slice(1)))});
+  expect(nav).toBe(true);
+  await page.reload();await expect(page.locator('#paper [data-logos-toc-page]')).toHaveText(['2','3']);
+ });
+ test('one academic assistant exposes full project and individual elements without duplicate toolbar commands',async({page})=>{
+  await page.goto(url);await page.locator('#paper').fill('Documento que permanece.');await open(page);
+  await expect(page.getByRole('button',{name:'Assistente acadêmico',exact:true})).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'Elementos acadêmicos',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Estrutura acadêmica',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Assistente acadêmico',exact:true}).click();await expect(page.locator('#logos735-assistant button')).toHaveCount(4);
+  await page.locator('#logos735-assistant button').filter({hasText:'Inserir elemento acadêmico'}).click();
+  await page.locator('#a702-form [name=part]').selectOption('Resumo');await page.locator('#a702-form [name=summary]').fill('Resumo informado pelo pesquisador.');await page.locator('#a702-apply').click();
+  await expect(page.locator('#paper')).toContainText('Documento que permanece.');await expect(page.locator('#paper')).toContainText('Resumo informado pelo pesquisador.');
  });
 });
