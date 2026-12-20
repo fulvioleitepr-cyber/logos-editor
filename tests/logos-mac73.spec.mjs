@@ -9,7 +9,7 @@ test.describe('Mac 7.3 regression',()=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
     await expect(page.locator('html')).toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.3.1 Mac');
+    await expect(page.locator('#logos714-credit')).toContainText('7.3.2 Mac');
     const measure=()=>page.evaluate(()=>{
       const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
       const w=document.querySelector('main.workspace');
@@ -117,23 +117,59 @@ test('paragraph controls preserve other paragraphs and save chosen formatting',a
  });
 test('clipboard toolbar inserts text at saved cursor via permission fallback',async({page})=>{await page.goto(url);await page.locator('#paper').fill('Logos ');await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{readText:()=>Promise.reject(new Error('denied'))}});const p=document.querySelector('#paper');p.focus();const r=document.createRange();r.selectNodeContents(p);r.collapse(false);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))});await expect(page.locator('#logos7222-copy')).toBeVisible();await page.locator('#logos7222-paste').click();await page.locator('#logos7222-paste-dialog textarea').fill('Edition');await page.locator('#logos7222-insert').click();await expect(page.locator('#paper')).toContainText('Logos Edition')});
 test('six page number positions persist and configure print and preview',async({page})=>{await page.goto(url);await page.locator('#logos7223-numbering').click();await page.locator('#l66n').check();await expect(page.locator('#l66pos')).toHaveValue('bottom');await page.locator('#l66pos').selectOption('bottom');await page.locator('#l66align').selectOption('center');await page.locator('#l66apply').click();await expect.poll(()=>page.locator('#printPage').textContent()).toContain('@bottom-center');await page.reload();await page.locator('#logos7223-numbering').click();await expect(page.locator('#l66align')).toHaveValue('center');await page.locator('#l66pos').selectOption('top');await page.locator('#l66align').selectOption('left');await page.locator('#l66apply').click();await expect.poll(()=>page.locator('#printPage').textContent()).toContain('@top-left')});
+
+  test('academic footnote references preserve selected text and export native Word footnotes',async({page},testInfo)=>{
+    test.setTimeout(90000);
+    await page.goto(url);
+    await page.locator('#paper').evaluate(el=>{el.innerHTML='<p>Introdução ao tema.</p><p>Segundo parágrafo.</p>';el.focus();const node=el.firstElementChild.firstChild;const r=document.createRange();r.setStart(node,0);r.setEnd(node,'Introdução'.length);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.dispatchEvent(new Event('selectionchange'));el.dispatchEvent(new Event('input',{bubbles:true}))});
+    page.once('dialog',d=>d.accept('Primeira referência acadêmica.'));
+    await page.locator('#logos-note683').click();
+    await expect(page.locator('#paper > p').first()).toHaveText('Introdução[1] ao tema.');
+    await expect(page.locator('#paper sup[data-note-ref="1"]')).toHaveText('[1]');
+    await expect(page.locator('#paper [data-note="1"]')).toHaveText('[1] Primeira referência acadêmica.');
+    await page.locator('#paper').evaluate(el=>{el.focus();const r=document.createRange();r.selectNodeContents(el.children[1]);r.collapse(false);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.dispatchEvent(new Event('selectionchange'))});
+    page.once('dialog',d=>d.accept('Segunda referência acadêmica.'));
+    await page.locator('#logos-note683').click();
+    await expect(page.locator('#paper > p').nth(1)).toHaveText('Segundo parágrafo.[2]');
+    await expect(page.locator('#paper [data-note]')).toHaveCount(2);
+    const before=await page.locator('#paper').innerHTML();
+    page.once('dialog',d=>d.dismiss());
+    await page.locator('#logos-note683').click();
+    expect(await page.locator('#paper').innerHTML()).toBe(before);
+    await page.reload();
+    await expect(page.locator('#paper sup[data-note-ref]')).toHaveCount(2);
+    await expect(page.locator('#paper [data-note]')).toHaveCount(2);
+    await page.locator('#proof691-open').click();
+    await expect(page.locator('#proof691-pages .proof691-notes')).toContainText('Primeira referência acadêmica.');
+    await expect(page.locator('#proof691-pages .proof691-notes')).toContainText('Segunda referência acadêmica.');
+    await page.locator('#proof691-close').click();
+    const downloadPromise=page.waitForEvent('download',{timeout:60000});
+    await page.getByRole('button',{name:'Exportar Word DOCX',exact:true}).click();
+    const download=await downloadPromise;
+    const path=testInfo.outputPath('notas.docx');await download.saveAs(path);
+    const {execFileSync}=await import('node:child_process');
+    const xml=execFileSync('python3',['-c','import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print(z.read("word/document.xml").decode()); print(z.read("word/footnotes.xml").decode())',path],{encoding:'utf8'});
+    expect(xml).toContain('Primeira referência acadêmica.');
+    expect(xml).toContain('Segunda referência acadêmica.');
+    expect((xml.match(/<w:footnoteReference\b/g)||[]).length).toBe(2);
+  });
 });
 test.describe('iPad isolation',()=>{
   test.use({...ipadPro});
   test('Mac preview cannot activate on touch iPad',async({page})=>{
     await page.goto(url+'?edition=mac');
     await expect(page.locator('html')).not.toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.2.35');
+    await expect(page.locator('#logos714-credit')).toContainText('7.2.36');
     await expect(page.locator('#mac73-zoom-reset')).toHaveCount(0);
   });
 });
 
-test.describe('iPad 7.2.35 qualification',()=>{
+test.describe('iPad 7.2.36 qualification',()=>{
  test.use({...ipadPro});
  test('document zoom keeps chrome and workspace fixed in both orientations',async({page})=>{
   await page.goto(url);
   await expect(page.locator('html')).toHaveClass(/logos-ipad/);
-  await expect(page.locator('#logos714-credit')).toContainText('7.2.35');
+  await expect(page.locator('#logos714-credit')).toContainText('7.2.36');
   const measure=()=>page.evaluate(()=>{const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};const w=document.querySelector('main.workspace');return {chrome:['header','#fontbar','#writing686','footer','main.workspace'].map(box),root:document.documentElement.scrollWidth,viewport:innerWidth,scroll:w.scrollWidth,client:w.clientWidth,ruler:box('#ruler')[2],paper:document.querySelector('#paper').offsetWidth}});
   for(const viewport of [{width:1194,height:834},{width:834,height:1194}]){
    await page.setViewportSize(viewport);

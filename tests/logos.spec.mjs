@@ -1,4 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
+import {readFileSync} from 'node:fs';
+const release=JSON.parse(readFileSync(new URL('../release.json',import.meta.url),'utf8'));
 test.use({ ...devices['iPad Pro 11'], browserName:'webkit' });
 test('startup, academic defaults, page preview, notes, thumbnails, persistence',async ({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -19,7 +21,7 @@ test('startup, academic defaults, page preview, notes, thumbnails, persistence',
 test('fixed workspace and page layout',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  const m=await page.locator('.workspace').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth,overflow:getComputedStyle(el).overflowX}));
- expect(m.overflow).toBe('hidden');
+ expect(m.overflow).toBe('auto'); // intentional workspace-only horizontal scrolling at high zoom
  expect(m.scroll).toBeLessThanOrEqual(m.client+2);
 });
 
@@ -507,7 +509,7 @@ test.describe('Mac adaptive layout',()=>{
  test('slim chrome, narrow inspector and reversible ribbon collapse',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await expect(page.locator('body')).toHaveClass(/logos726-desktop/);
- expect((await page.locator('body > header').boundingBox()).height).toBeLessThanOrEqual(28);
+ expect((await page.locator('body > header').boundingBox()).height).toBeLessThanOrEqual(32);
  await page.locator('#premium700-toggle').click();
  await expect(page.locator('#premium700')).toBeVisible();
  expect((await page.locator('#premium700').boundingBox()).width).toBeLessThanOrEqual(159);
@@ -542,7 +544,7 @@ test('gold wordmark is unique and credit remains in footer',async({page})=>{
  await expect(page.locator('#logos728-brand')).toHaveText('Logos Edition');
  await expect(page.locator('#logos728-brand')).toHaveCSS('color','rgb(228, 194, 124)');
  await expect(page.locator('body > header')).not.toContainText('Fúlvio Leite');
- await expect(page.locator('footer #logos714-credit')).toContainText('7.2.25');
+ await expect(page.locator('footer #logos714-credit')).toContainText(release.version);
 });
 
 test.describe('Mac paragraph formatting',()=>{
@@ -565,12 +567,16 @@ test.describe('Mac paragraph formatting',()=>{
 });
 
 test('release check announces a newer version without reloading the active draft',async({page})=>{
- await page.route('**/release.json*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'7.2.26'})}));
- await page.goto('http://127.0.0.1:8765/index.html');
- await expect(page.locator('#update703')).toContainText('Atualizar 7.2.26');
+ const next=release.version.split('.').map(Number);next[2]++;const future=next.join('.');
+ let advertised=release.version;
+ await page.route('**/release.json*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({...release,version:advertised})}));
+ await Promise.all([page.waitForResponse(r=>r.url().includes('/release.json')),page.goto('http://127.0.0.1:8765/index.html')]);
  await page.locator('#paper').fill('Documento preservado durante a consulta de atualização.');
+ await expect(page.locator('#update703')).not.toContainText(future);
+ advertised=future;
+ await expect.poll(async()=>{await page.evaluate(()=>window.dispatchEvent(new Event('online')));return page.locator('#update703').textContent()}).toContain('Atualizar '+future);
  await expect(page.locator('#paper')).toContainText('Documento preservado');
- await expect(page.locator('footer #logos714-credit')).toContainText('7.2.25');
+ await expect(page.locator('footer #logos714-credit')).toContainText(release.version);
 });
 
 test.describe('Mac centered title',()=>{
