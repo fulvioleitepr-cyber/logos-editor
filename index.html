@@ -777,7 +777,7 @@ body.logos726-desktop.logos7211-reading main.workspace{margin-left:0!important;m
 body.logos726-desktop.logos7211-reading #logos7211-view{background:#e1e8f2!important}
 }@media print{#logos7211-view{display:none!important}}</style>
 <script id="logos7211-script">(()=>{const b=document.createElement('button');b.id='logos7211-view';b.type='button';b.textContent='Só documento';b.title='Recolher os dois painéis laterais sem alterar o documento';b.setAttribute('aria-pressed','false');document.querySelector('footer').insertBefore(b,$('focusMode'));b.onclick=()=>{const on=document.body.classList.toggle('logos7211-reading');b.textContent=on?'Mostrar painéis':'Só documento';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'))};})();</script>
-<script id="logos7212-update">(()=>{const b=$('update703');b.title='Buscar atualização do Logos';b.onclick=async()=>{if(!save()){alert('Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();}catch{}const url=new URL('./index.html',location.href);url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};})();</script><script id="logos7213-release">(()=>{const mac=document.documentElement.classList.contains('logos-mac73'),version=mac?'7.3.3':'7.2.37',b=$('update703');let available=null,checking=false;const supports='serviceWorker' in navigator&&isSecureContext;const registration=supports?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);b.textContent='↻ Atualizar';b.title='Verificar versão disponível';async function check(){if(checking||!navigator.onLine)return;checking=true;try{const u=new URL('./release.json',location.href);u.searchParams.set('t',Date.now());const response=await fetch(u,{cache:'no-store'});if(!response.ok)return;const release=await response.json();const a=String((mac?release.macVersion:release.version)||'').split('.').map(Number),c=version.split('.').map(Number);if(a.length!==3||a.some(v=>!Number.isInteger(v)||v<0))return;const newer=a.findIndex((v,i)=>v!==c[i]);if(newer>=0&&a[newer]>c[newer]){available=mac?release.macVersion:release.version;b.textContent='↻ Atualizar '+available;b.title='Nova versão disponível; salve e atualize';}}catch{}finally{checking=false}}b.onclick=async()=>{if(!save()){alert('Não foi possível salvar. Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await registration;if(reg)await reg.update();await check()}catch{}const u=new URL('./index.html',location.href);if(mac&&new URLSearchParams(location.search).get('edition')==='mac')u.searchParams.set('edition','mac');u.searchParams.set('refresh',Date.now().toString());location.replace(u.href)};check();window.addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});})();</script><style id="logos7214-title">@media screen{
+<script id="logos7212-update">(()=>{const b=$('update703');b.title='Buscar atualização do Logos';b.onclick=async()=>{if(!save()){alert('Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();}catch{}const url=new URL('./index.html',location.href);url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};})();</script><script id="logos7213-release">(()=>{const mac=document.documentElement.classList.contains('logos-mac73'),version=mac?'7.3.4':'7.2.37',b=$('update703');let available=null,checking=false;const supports='serviceWorker' in navigator&&isSecureContext;const registration=supports?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);b.textContent='↻ Atualizar';b.title='Verificar versão disponível';async function check(){if(checking||!navigator.onLine)return;checking=true;try{const u=new URL('./release.json',location.href);u.searchParams.set('t',Date.now());const response=await fetch(u,{cache:'no-store'});if(!response.ok)return;const release=await response.json();const a=String((mac?release.macVersion:release.version)||'').split('.').map(Number),c=version.split('.').map(Number);if(a.length!==3||a.some(v=>!Number.isInteger(v)||v<0))return;const newer=a.findIndex((v,i)=>v!==c[i]);if(newer>=0&&a[newer]>c[newer]){available=mac?release.macVersion:release.version;b.textContent='↻ Atualizar '+available;b.title='Nova versão disponível; salve e atualize';}}catch{}finally{checking=false}}b.onclick=async()=>{if(!save()){alert('Não foi possível salvar. Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await registration;if(reg)await reg.update();await check()}catch{}const u=new URL('./index.html',location.href);if(mac&&new URLSearchParams(location.search).get('edition')==='mac')u.searchParams.set('edition','mac');u.searchParams.set('refresh',Date.now().toString());location.replace(u.href)};check();window.addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});})();</script><style id="logos7214-title">@media screen{
 body.logos726-desktop>header{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(150px,38%) minmax(0,1fr);align-items:center;column-gap:12px!important}
 body.logos726-desktop>header #logos728-brand{grid-column:1;justify-self:start}
 body.logos726-desktop>header #name{grid-column:2;justify-self:center;width:100%!important;min-width:0!important;max-width:100%!important;text-align:center!important;padding:3px 8px!important;border-radius:5px;background:transparent;color:white!important;text-overflow:ellipsis}
@@ -930,8 +930,8 @@ html.logos-ipad body #logos717-modes button{min-height:30px!important;padding:3p
   if(!document.documentElement.classList.contains('logos-mac73'))return;
   const workspace=document.querySelector('main.workspace'), footer=document.querySelector('footer');
   const brand=document.getElementById('logos714-credit');
-  document.title='Logos Edition — Mac 7.3.3';
-  if(brand){brand.textContent='Logos Edition · 7.3.3 Mac β · por Fúlvio Leite';brand.title='Logos Mac 7.3.3 beta — Por Fúlvio Leite'}
+  document.title='Logos Edition — Mac 7.3.4';
+  if(brand){brand.textContent='Logos Edition · 7.3.4 Mac β · por Fúlvio Leite';brand.title='Logos Mac 7.3.4 beta — Por Fúlvio Leite'}
   const pdfButton=document.querySelector('#quick [aria-label="Salvar em PDF"]');if(pdfButton)pdfButton.title='Salvar em PDF pela janela de impressão do macOS';
   const zoomControl=document.getElementById('zoom');
   zoomControl.setAttribute('aria-label','Zoom da folha (50 a 200 por cento)');
@@ -972,4 +972,47 @@ html.logos-ipad:not(.logos-mac73) body footer{position:relative!important;min-he
 html.logos-ipad:not(.logos-mac73) body footer > *{flex-shrink:0}
 html.logos-ipad:not(.logos-mac73) body #zoom{width:110px}
 @media(max-height:650px){html.logos-ipad:not(.logos-mac73) body #writing686,html.logos-ipad:not(.logos-mac73) body #tools{max-height:40px!important}}
-}</style><script id="ipad7235-runtime">(()=>{if(!document.documentElement.matches('.logos-ipad:not(.logos-mac73)'))return;const w=document.querySelector('main.workspace'),f=document.querySelector('footer');const sync=()=>{const r=w.getBoundingClientRect();document.body.style.setProperty('--logos725-top',Math.max(0,Math.round(r.top))+'px');document.body.style.setProperty('--workspace-footer',Math.max(0,Math.round(innerHeight-r.bottom))+'px')};const observer=new ResizeObserver(sync);observer.observe(w);observer.observe(f);window.addEventListener('resize',sync);sync();drawRuler();})();</script></body></html>
+}</style><script id="ipad7235-runtime">(()=>{if(!document.documentElement.matches('.logos-ipad:not(.logos-mac73)'))return;const w=document.querySelector('main.workspace'),f=document.querySelector('footer');const sync=()=>{const r=w.getBoundingClientRect();document.body.style.setProperty('--logos725-top',Math.max(0,Math.round(r.top))+'px');document.body.style.setProperty('--workspace-footer',Math.max(0,Math.round(innerHeight-r.bottom))+'px')};const observer=new ResizeObserver(sync);observer.observe(w);observer.observe(f);window.addEventListener('resize',sync);sync();drawRuler();})();</script><style id="mac734-compact">@media screen{
+  html.logos-mac73 body > header{height:26px!important;min-height:26px!important;max-height:26px!important;padding:0 8px!important;column-gap:6px!important}
+  html.logos-mac73 body > header #name{height:22px!important;min-height:22px!important;box-sizing:border-box;padding:1px 6px!important;font-size:12px!important}
+  html.logos-mac73 body > header #quick{height:24px!important;min-height:0!important;gap:2px!important}
+  html.logos-mac73 body > header #quick button{height:22px!important;min-height:22px!important;width:24px!important;min-width:24px!important;padding:1px!important;box-sizing:border-box}
+  html.logos-mac73 body > header #quick svg{width:16px!important;height:16px!important}
+  html.logos-mac73 body > footer{height:26px!important;min-height:26px!important;max-height:26px!important;box-sizing:border-box;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;padding:1px 6px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;white-space:nowrap;font-size:10px!important}
+  html.logos-mac73 body > footer::-webkit-scrollbar{display:none}
+  html.logos-mac73 body > footer button{box-sizing:border-box;height:22px!important;min-height:22px!important;max-height:22px!important;min-width:0!important;padding:1px 5px!important;font-size:10px!important;line-height:1!important;flex:none!important;border-radius:4px!important}
+  html.logos-mac73 body > footer :is(#zoomMinus,#zoomPlus){width:20px!important;min-width:20px!important;padding:0!important}
+  html.logos-mac73 body > footer #mac73-zoom-reset{width:32px!important;min-width:32px!important;padding:1px 2px!important}
+  html.logos-mac73 body > footer label{flex:none;gap:3px!important;font-size:10px!important;white-space:nowrap}
+  html.logos-mac73 body > footer #zoom{width:84px!important;min-width:64px!important;height:16px!important;margin:0!important;padding:0!important}
+  html.logos-mac73 body > footer #z{min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
+  html.logos-mac73 body > footer #status{flex:1 1 120px!important;min-width:24px!important;max-width:180px;overflow:hidden;text-overflow:ellipsis;color:#dae5f3}
+  html.logos-mac73 body > footer #count{white-space:nowrap;font-variant-numeric:tabular-nums}
+  html.logos-mac73 body > footer #logos7210-pageinfo{color:#d7e2ef!important;font-size:10px!important}
+  html.logos-mac73 body > footer #logos714-credit{margin-left:auto!important;font-size:10px!important;color:#e4c27c!important}
+  html.logos-mac73 body > footer #logos722-open{margin:0!important;padding:1px 5px!important}
+  html.logos-mac73 body #logos-page-actions694 #logos-mac-page-details{gap:3px!important;padding:2px 5px!important}
+  @media(max-width:1150px){
+    html.logos-mac73 body > footer{gap:3px!important}
+    html.logos-mac73 body > footer #status{flex-basis:36px!important;max-width:90px}
+    html.logos-mac73 body > footer #zoom{width:65px!important}
+  }
+}</style><script id="mac734-compact-runtime">(()=>{
+ if(!document.documentElement.classList.contains('logos-mac73'))return;
+ const footer=document.querySelector('body > footer'),header=$('logos-header694'),other=$('logos-footer694');
+ if(header&&other){
+   header.id='logos-mac-page-details';header.setAttribute('aria-label','Cabeçalho e rodapé');header.title='Editar cabeçalho e rodapé da página';
+   header.querySelector('.logos7225-label').textContent='Cabeçalho e rodapé';
+   header.querySelector('svg path')?.setAttribute('d','M4 3h16v18H4zM4 8h16M4 16h16');
+   header.onclick=()=>window.openLogosPageDetails('header');other.remove();
+ }
+ const inspectorHeader=$('p700-header'),inspectorFooter=$('p700-footer');
+ if(inspectorHeader&&inspectorFooter&&inspectorHeader.parentElement===inspectorFooter.parentElement)inspectorHeader.parentElement.remove();else{inspectorHeader?.remove();inspectorFooter?.remove()}
+ // Leave the independent academic footnote and page-number shortcuts available.
+ const toggleLabels=[['logos726-density','Barras','Recolher ou mostrar as barras de formatação'],['logos7211-view','Painéis','Recolher ou mostrar os painéis laterais'],['focusMode','Escrita','Ativar ou sair do modo escrita']];
+ for(const [id,label,description] of toggleLabels){const b=$(id);if(!b)continue;const original=b.onclick;const sync=()=>{b.textContent=label;b.title=description;b.setAttribute('aria-label',description);if(id==='focusMode')b.setAttribute('aria-pressed',String(document.body.classList.contains('focus-mode')))};b.onclick=e=>{original?.call(b,e);sync()};sync()}
+ const central=$('logos722-open');if(central){central.textContent='Central';central.setAttribute('aria-label','Central profissional');central.title='Central profissional: modelos e administração de documentos'}
+ const credit=$('logos714-credit'),update=$('update703');if(credit&&update){footer.insertBefore(update,credit);footer.append(credit)}
+ const status=$('status');if(status){const sync=()=>status.title=status.textContent;new MutationObserver(sync).observe(status,{childList:true,characterData:true,subtree:true});sync()}
+ window.dispatchEvent(new Event('resize'));
+})();</script></body></html>

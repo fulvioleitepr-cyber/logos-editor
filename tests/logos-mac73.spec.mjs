@@ -9,7 +9,7 @@ test.describe('Mac 7.3 regression',()=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
     await expect(page.locator('html')).toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.3.3 Mac');
+    await expect(page.locator('#logos714-credit')).toContainText('7.3.4 Mac');
     const measure=()=>page.evaluate(()=>{
       const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
       const w=document.querySelector('main.workspace');
@@ -290,5 +290,39 @@ test.describe('Biblioteca de pesquisa — iPad',()=>{
   const bounds=await page.locator('#academic702-dialog').boundingBox();expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(835);
   await page.getByRole('button',{name:'Fechar',exact:true}).click();
   await page.reload();await expect(page.locator('#paper [data-logos-source715]')).toHaveCount(1);
+ });
+});
+
+test.describe('Mac 7.3.4 compact chrome',()=>{
+ test.use({...desktopSafari,viewport:{width:1440,height:900}});
+ test('header and footer stay in a single 26 px row at desktop and compact window sizes',async({page})=>{
+  await page.goto(url);
+  for(const width of [1440,1100,900]){
+   await page.setViewportSize({width,height:800});
+   const result=await page.evaluate(()=>{const get=id=>document.getElementById(id);const b=e=>e.getBoundingClientRect();const header=document.querySelector('body > header'),footer=document.querySelector('body > footer'),w=document.querySelector('main.workspace');const f=b(footer),h=b(header);const controls=['count','status','zoom','z','zoomMinus','zoomPlus','mac73-zoom-reset','logos726-density','logos7211-view','focusMode','logos722-open','logos7219-backup','logos7210-pageinfo','update703','logos714-credit'].map(id=>({id,rect:b(get(id)).toJSON()}));return {header:h.height,footer:f.height,footerTop:f.top,footerBottom:f.bottom,workspace:b(w).height,root:document.documentElement.scrollWidth,viewport:innerWidth,controls}});
+   expect(result.header).toBe(26);expect(result.footer).toBe(26);expect(result.footerBottom).toBe(800);expect(result.root).toBeLessThanOrEqual(width+1);expect(result.workspace).toBeGreaterThan(300);
+   for(const item of result.controls){if(item.rect.width===0)continue;expect(item.rect.top).toBeGreaterThanOrEqual(result.footerTop-1);expect(item.rect.bottom).toBeLessThanOrEqual(result.footerBottom+1)}
+   if(width>=1100)expect(result.controls.find(x=>x.id==='logos714-credit').rect.right).toBeLessThanOrEqual(width+1)
+  }
+  await page.locator('#logos726-density').click();await expect(page.locator('#fontbar')).toBeHidden();
+  await page.locator('#logos726-density').click();await expect(page.locator('#fontbar')).toBeVisible();
+ });
+ test('one header/footer command edits both fields, preserves page numbers and leaves academic notes separate',async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(url);const button=page.getByRole('button',{name:'Cabeçalho e rodapé',exact:true});
+  await expect(button).toHaveCount(1);await expect(button).toBeVisible();await expect(button.locator('svg')).toHaveCount(1);
+  await expect(page.locator('#logos-header694,#logos-footer694,#p700-header,#p700-footer')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Nota de rodapé acadêmica',exact:true})).toBeVisible();
+  await page.locator('#premium700-toggle').click();await expect(page.locator('#premium700')).toBeVisible();
+  await expect(page.locator('#premium700 #p700-preview')).toBeVisible();
+  await button.click();await expect(page.locator('#layout66-dialog')).toBeVisible();
+  await page.locator('#l66h').fill('Cabeçalho de teste Mac');await page.locator('#l66f').fill('Rodapé de teste Mac');
+  await page.locator('#l66n').check();await page.locator('#l66pos').selectOption('bottom');await page.locator('#l66align').selectOption('right');
+  await page.locator('#l66apply').click();await page.reload();await button.click();
+  await expect(page.locator('#l66h')).toHaveValue('Cabeçalho de teste Mac');await expect(page.locator('#l66f')).toHaveValue('Rodapé de teste Mac');
+  await expect(page.locator('#l66n')).toBeChecked();await expect(page.locator('#l66pos')).toHaveValue('bottom');await expect(page.locator('#l66align')).toHaveValue('right');
+  await page.locator('#l66h').fill('Alteração cancelada');await page.locator('#l66cancel').click();
+  await button.click();await expect(page.locator('#l66h')).toHaveValue('Cabeçalho de teste Mac');await page.locator('#l66cancel').click();
+  expect(errors).toEqual([]);
  });
 });
