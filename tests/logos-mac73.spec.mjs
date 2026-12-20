@@ -9,7 +9,7 @@ test.describe('Mac 7.3 regression',()=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
     await expect(page.locator('html')).toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.3.5 Mac');
+    await expect(page.locator('#logos714-credit')).toContainText('7.3.6 Mac');
     const measure=()=>page.evaluate(()=>{
       const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
       const w=document.querySelector('main.workspace');
@@ -159,17 +159,17 @@ test.describe('iPad isolation',()=>{
   test('Mac preview cannot activate on touch iPad',async({page})=>{
     await page.goto(url+'?edition=mac');
     await expect(page.locator('html')).not.toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.2.38');
+    await expect(page.locator('#logos714-credit')).toContainText('7.2.39');
     await expect(page.locator('#mac73-zoom-reset')).toHaveCount(0);
   });
 });
 
-test.describe('iPad 7.2.38 qualification',()=>{
+test.describe('iPad 7.2.39 qualification',()=>{
  test.use({...ipadPro});
  test('document zoom keeps chrome and workspace fixed in both orientations',async({page})=>{
   await page.goto(url);
   await expect(page.locator('html')).toHaveClass(/logos-ipad/);
-  await expect(page.locator('#logos714-credit')).toContainText('7.2.38');
+  await expect(page.locator('#logos714-credit')).toContainText('7.2.39');
   const measure=()=>page.evaluate(()=>{const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};const w=document.querySelector('main.workspace');return {chrome:['header','#fontbar','#writing686','footer','main.workspace'].map(box),root:document.documentElement.scrollWidth,viewport:innerWidth,scroll:w.scrollWidth,client:w.clientWidth,ruler:box('#ruler')[2],paper:document.querySelector('#paper').offsetWidth}});
   for(const viewport of [{width:1194,height:834},{width:834,height:1194}]){
    await page.setViewportSize(viewport);
@@ -294,7 +294,7 @@ test.describe('Biblioteca de pesquisa — iPad',()=>{
  });
 });
 
-test.describe('Mac 7.3.5 compact chrome',()=>{
+test.describe('Mac 7.3.6 compact chrome',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  test('header and footer stay in a single 26 px row at desktop and compact window sizes',async({page})=>{
   await page.goto(url);
@@ -328,7 +328,7 @@ test.describe('Mac 7.3.5 compact chrome',()=>{
  });
 });
 
-test.describe('Academic 7.3.5 regression',()=>{
+test.describe('Academic 7.3.6 regression',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  const open=async page=>page.getByRole('button',{name:'Logos Academic',exact:true}).click();
  const cite=async page=>page.getByRole('button',{name:'Inserir citação autor-data',exact:true}).click();
@@ -382,9 +382,98 @@ test.describe('Academic 7.3.5 regression',()=>{
   await expect(page.getByRole('button',{name:'Assistente acadêmico',exact:true})).toHaveCount(1);
   await expect(page.getByRole('button',{name:'Elementos acadêmicos',exact:true})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Estrutura acadêmica',exact:true})).toHaveCount(0);
-  await page.getByRole('button',{name:'Assistente acadêmico',exact:true}).click();await expect(page.locator('#logos735-assistant button')).toHaveCount(4);
+  await page.getByRole('button',{name:'Assistente acadêmico',exact:true}).click();await expect(page.locator('#logos735-assistant button')).toHaveCount(5);
   await page.locator('#logos735-assistant button').filter({hasText:'Inserir elemento acadêmico'}).click();
   await page.locator('#a702-form [name=part]').selectOption('Resumo');await page.locator('#a702-form [name=summary]').fill('Resumo informado pelo pesquisador.');await page.locator('#a702-apply').click();
   await expect(page.locator('#paper')).toContainText('Documento que permanece.');await expect(page.locator('#paper')).toContainText('Resumo informado pelo pesquisador.');
+ });
+});
+
+test.describe('Montador inteligente Academic 7.3.6',()=>{
+ test.use({...desktopSafari,viewport:{width:1440,height:900}});
+ async function openBuilder(page){
+  await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
+  await page.getByRole('button',{name:'Assistente acadêmico',exact:true}).click();
+  await page.locator('#logos735-assistant button').filter({hasText:'Montador inteligente'}).click()
+ }
+ async function create(page){
+  await openBuilder(page);
+  for(const [k,v] of Object.entries({institution:'Universidade de teste',author:'Pesquisador Teste',title:'Educação e pesquisa',city:'Recife',year:'2026'}))await page.locator('#a702-form [name='+k+']').fill(v);
+  page.once('dialog',d=>d.accept());await page.locator('#a702-apply').click();await expect(page.locator('#logos736-builder')).toBeVisible()
+ }
+ const nav=(page,txt)=>page.locator('#logos736-nav button').filter({hasText:txt});
+ test('live project creates repeated academic fields, chapters, nested sections and a single updated contents',async({page})=>{
+  await page.goto(url);await page.locator('#paper').fill('Documento anterior preservado.');
+  await create(page);
+  await expect(page.locator('#paper [data-logos-builder-field="author"]')).toHaveCount(3);
+  await page.locator('#logos736-field-author').fill('Autora Atualizada');
+  await expect(page.locator('#paper [data-logos-builder-field="author"]')).toHaveText(['Autora Atualizada','Autora Atualizada','Autora Atualizada']);
+  await page.locator('#logos736-field-title').fill('Pesquisa revisada');
+  await expect(page.locator('#name')).toHaveValue('Pesquisa revisada');
+  await expect(page.locator('#paper [data-logos-builder-field="title"]')).toHaveText(['Pesquisa revisada','Pesquisa revisada','Pesquisa revisada']);
+  await nav(page,'Resumo e abstract').click();
+  await page.locator('#logos736-field-summary').fill('Resumo produzido pelo pesquisador.');
+  await page.locator('#logos736-field-keywords').fill('educação; filosofia');
+  await expect(page.locator('#paper [data-logos-builder-field="summary"]')).toHaveText('Resumo produzido pelo pesquisador.');
+  await nav(page,'1 INTRODUÇÃO').click();
+  await page.locator('#logos736-section-body').fill('Contextualização do trabalho.');
+  await page.locator('#logos736-add-chapter').click();
+  await page.locator('#logos736-section-title').fill('REFERENCIAL TEÓRICO');
+  await page.locator('#logos736-section-body').fill('Primeiro parágrafo.\nSegundo parágrafo.');
+  await page.locator('#logos736-add-sub').click();
+  await page.locator('#logos736-section-title').fill('Fundamentos');
+  await page.locator('#logos736-section-body').fill('Texto do subtítulo.');
+  await page.locator('#logos736-add-sub').click();
+  await page.locator('#logos736-section-title').fill('Definições');
+  await page.locator('#logos736-section-body').fill('Definição elaborada.');
+  await expect(page.locator('#paper h2[data-logos-builder-kind="sub"]')).toHaveText('2.1 Fundamentos');
+  await expect(page.locator('#paper h3[data-logos-builder-kind="sub"]')).toHaveText('2.1.1 Definições');
+  await page.locator('#logos736-manual-page').fill('17');
+  await expect(page.locator('#paper [data-logos-toc] a')).toHaveText(['1 INTRODUÇÃO','2 REFERENCIAL TEÓRICO','2.1 Fundamentos','2.1.1 Definições','3 METODOLOGIA','4 CONCLUSÃO','REFERÊNCIAS']);
+  const manual=page.locator('#paper [data-logos-toc-row]').filter({hasText:'2.1.1 Definições'}).locator('[data-logos-toc-page]');
+  await expect(manual).toHaveText('17');await expect(page.locator('#logos736-toc-preview')).toContainText('Definições');
+  await page.locator('#logos736-add-appendix').click();await page.locator('#logos736-section-title').fill('ENTREVISTA');
+  await page.locator('#logos736-add-annex').click();await page.locator('#logos736-section-title').fill('DOCUMENTO');
+  await expect(page.locator('#paper [data-logos-toc] a').last()).toHaveText('ANEXO A — DOCUMENTO');
+  await expect(page.locator('#paper [data-logos-toc]')).toHaveCount(1);
+  await page.locator('#logos736-close').click();await page.reload();await openBuilder(page);
+  await expect(page.locator('#logos736-field-author')).toHaveValue('Autora Atualizada');
+  await nav(page,'2 REFERENCIAL TEÓRICO').click();await expect(page.locator('#logos736-section-body')).toHaveValue('Primeiro parágrafo.\nSegundo parágrafo.');
+  await expect(page.locator('#paper [data-logos-toc]')).toHaveCount(1);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('logos-library-v2')).docs.some(d=>d.html.includes('Documento anterior preservado.')))).toBe(true);
+ });
+ test('citation and footnote routes preserve rich content; automatic pages resume when manual override is cleared',async({page})=>{
+  await page.goto(url);await create(page);
+  await nav(page,'1 INTRODUÇÃO').click();await page.locator('#logos736-section-body').fill('Texto da introdução.');
+  await page.locator('#logos736-manual-page').fill('55');
+  const introPage=page.locator('#paper [data-logos-toc-row]').filter({hasText:'1 INTRODUÇÃO'}).locator('[data-logos-toc-page]');
+  await expect(introPage).toHaveText('55');await page.locator('#logos736-manual-page').fill('');
+  await expect(introPage).toHaveText(/^\d+$/);await expect(introPage).not.toHaveText('55');
+  await page.locator('#logos736-builder').getByRole('button',{name:'Citação autor-data',exact:true}).click();
+  await page.locator('#academic702-dialog').getByRole('button',{name:'Cadastrar fonte ABNT',exact:true}).click();
+  for(const [k,v] of Object.entries({author:'SILVA, João',call:'Silva',title:'Obra de teste',year:'2024'}))await page.locator('#a702-form [name='+k+']').fill(v);
+  await page.locator('#a702-apply').click();await page.locator('#a702-apply').click();
+  await expect(page.locator('#paper [data-logos-citation715]')).toContainText('(Silva, 2024)');
+  await openBuilder(page);await nav(page,'1 INTRODUÇÃO').click();
+  await expect(page.locator('#logos736-section-body')).toHaveAttribute('readonly','');
+  page.once('dialog',d=>d.accept('Nota de pesquisa.'));
+  await page.locator('#logos736-builder').getByRole('button',{name:'Nota de rodapé',exact:true}).click();
+  await expect(page.locator('#paper [data-note]')).toContainText('Nota de pesquisa.');
+  await expect(page.locator('#paper [data-logos-citation715]')).toHaveCount(1);
+  await page.reload();await expect(page.locator('#paper [data-note]')).toHaveCount(1);await expect(page.locator('#paper [data-logos-source715]')).toHaveCount(1)
+ });
+});
+test.describe('Montador Academic iPad',()=>{
+ test.use({...ipadPro});
+ test('portrait builder remains usable and saves live structure',async({page})=>{
+  await page.setViewportSize({width:834,height:1194});await page.goto(url);
+  await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
+  await page.getByRole('button',{name:'Assistente acadêmico',exact:true}).click();
+  await page.locator('#logos735-assistant button').filter({hasText:'Montador inteligente'}).click();
+  await page.locator('#a702-form [name=title]').fill('Trabalho no iPad');page.once('dialog',d=>d.accept());await page.locator('#a702-apply').click();
+  await expect(page.locator('#logos736-builder')).toBeVisible();await page.locator('#logos736-add-chapter').click();await page.locator('#logos736-section-title').fill('CAPÍTULO DE TESTE');
+  await expect(page.locator('#paper [data-logos-toc]')).toContainText('CAPÍTULO DE TESTE');
+  const b=await page.locator('#academic702-dialog').boundingBox();expect(b.x).toBeGreaterThanOrEqual(0);expect(b.x+b.width).toBeLessThanOrEqual(835);
+  await page.locator('#logos736-close').click();await page.reload();await expect(page.locator('#paper')).toContainText('CAPÍTULO DE TESTE')
  });
 });
