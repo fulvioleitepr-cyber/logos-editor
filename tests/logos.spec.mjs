@@ -816,3 +816,16 @@ test('iPad ribbon has exactly two steady aligned formatting rows without orphane
  }
  await page.locator('#logos727-stats').click();await expect(page.locator('#logos727-dialog')).toBeVisible();
 });
+
+test('iPad shows a gold underline below every mode and emphasizes the selected mode without moving the header',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ const buttons=page.locator('header #logos717-modes button');
+ await expect(buttons).toHaveCount(4);
+ const measure=()=>buttons.evaluateAll(items=>items.map(button=>{const line=getComputedStyle(button,'::after');return {height:line.height,color:line.backgroundColor,selected:button.getAttribute('aria-pressed')==='true',width:button.getBoundingClientRect().width}}));
+ const before=await measure();
+ expect(before.filter(v=>v.selected)).toHaveLength(1);
+ for(const item of before){expect(item.height).toBe(item.selected?'2px':'1px');expect(item.color).toBe(item.selected?'rgb(241, 206, 130)':'rgb(197, 164, 103)')}
+ await buttons.filter({hasText:'Acadêmico'}).click();
+ const after=await measure();expect(after.filter(v=>v.selected)).toHaveLength(1);
+ for(const [i,item] of after.entries()){expect(item.height).toBe(item.selected?'2px':'1px');expect(item.width).toBeCloseTo(before[i].width,1)}
+});
