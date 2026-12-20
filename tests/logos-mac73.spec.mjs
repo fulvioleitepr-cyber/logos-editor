@@ -9,7 +9,7 @@ test.describe('Mac 7.3 regression',()=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
     await expect(page.locator('html')).toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.3.9 Mac');
+    await expect(page.locator('#logos714-credit')).toContainText('7.3.10 Mac');
     const measure=()=>page.evaluate(()=>{
       const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
       const w=document.querySelector('main.workspace');
@@ -159,17 +159,17 @@ test.describe('iPad isolation',()=>{
   test('Mac preview cannot activate on touch iPad',async({page})=>{
     await page.goto(url+'?edition=mac');
     await expect(page.locator('html')).not.toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.2.42');
+    await expect(page.locator('#logos714-credit')).toContainText('7.2.43');
     await expect(page.locator('#mac73-zoom-reset')).toHaveCount(0);
   });
 });
 
-test.describe('iPad 7.2.42 qualification',()=>{
+test.describe('iPad 7.2.43 qualification',()=>{
  test.use({...ipadPro});
  test('document zoom keeps chrome and workspace fixed in both orientations',async({page})=>{
   await page.goto(url);
   await expect(page.locator('html')).toHaveClass(/logos-ipad/);
-  await expect(page.locator('#logos714-credit')).toContainText('7.2.42');
+  await expect(page.locator('#logos714-credit')).toContainText('7.2.43');
   const measure=()=>page.evaluate(()=>{const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};const w=document.querySelector('main.workspace');return {chrome:['header','#fontbar','#writing686','footer','main.workspace'].map(box),root:document.documentElement.scrollWidth,viewport:innerWidth,scroll:w.scrollWidth,client:w.clientWidth,ruler:box('#ruler')[2],paper:document.querySelector('#paper').offsetWidth}});
   for(const viewport of [{width:1194,height:834},{width:834,height:1194}]){
    await page.setViewportSize(viewport);
@@ -294,7 +294,7 @@ test.describe('Biblioteca de pesquisa — iPad',()=>{
  });
 });
 
-test.describe('Mac 7.3.9 compact chrome',()=>{
+test.describe('Mac 7.3.10 compact chrome',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  test('header and footer stay in a single 26 px row at desktop and compact window sizes',async({page})=>{
   await page.goto(url);
@@ -328,7 +328,7 @@ test.describe('Mac 7.3.9 compact chrome',()=>{
  });
 });
 
-test.describe('Academic 7.3.9 regression',()=>{
+test.describe('Academic 7.3.10 regression',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  const open=async page=>page.getByRole('button',{name:'Logos Academic',exact:true}).click();
  const cite=async page=>page.getByRole('button',{name:'Inserir citação autor-data',exact:true}).click();
@@ -389,7 +389,7 @@ test.describe('Academic 7.3.9 regression',()=>{
  });
 });
 
-test.describe('Montador inteligente Academic 7.3.9',()=>{
+test.describe('Montador inteligente Academic 7.3.10',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  async function openBuilder(page){
   await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
@@ -478,7 +478,7 @@ test.describe('Montador Academic iPad',()=>{
  });
 });
 
-test.describe('Sumário direto 7.3.9',()=>{
+test.describe('Sumário direto 7.3.10',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  test('opens directly without registration, creates chapter and subtitle, and persists',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));let prompts=0;page.on('dialog',d=>{prompts++;d.dismiss()});
@@ -511,7 +511,7 @@ test.describe('Sumário direto 7.3.9',()=>{
  });
 });
 
-test.describe('Logos 7.3.9 file center',()=>{
+test.describe('Logos 7.3.10 file center',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  const dialog=page=>page.locator('#logos738-files');
  const row=(page,name)=>page.locator('#entries .logos738-row').filter({has:page.getByRole('button',{name,exact:true})});
@@ -591,7 +591,7 @@ test.describe('Logos 7.3.9 file center',()=>{
   await page.evaluate(()=>{Storage.prototype.setItem=window.__origSet});await dialog(page).getByRole('button',{name:'Cancelar',exact:true}).click();await expect(page.locator('#logos738-folders')).not.toContainText('Pasta impossível');await page.getByRole('button',{name:'Voltar ao editor',exact:true}).click();await expect(page.locator('#paper')).toHaveText('Conteúdo protegido.');
  });
 });
-test.describe('Logos 7.2.42 library iPad',()=>{
+test.describe('Logos 7.2.43 library iPad',()=>{
  test.use({...ipadPro,viewport:{width:834,height:1194}});
  test('library and export dialog fit the viewport',async({page})=>{
   await page.goto(url);await page.locator('#logos738-quick-library').click();await expect(page.getByRole('heading',{name:'Minhas pastas',exact:true})).toBeVisible();
@@ -600,7 +600,7 @@ test.describe('Logos 7.2.42 library iPad',()=>{
  });
 });
 
-test.describe('Logos 7.3.9 save center and receipt',()=>{
+test.describe('Logos 7.3.10 save center and receipt',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  const menu=page=>page.locator('#logos738-files'),saveButton=page=>page.locator('#logos738-quick-save'),toast=page=>page.locator('#logos739-save-toast');
  async function firstSave(page){await page.locator('#paper').fill('Primeiro texto');await saveButton(page).click();await expect(menu(page).locator('#logos739-save-receipt')).toHaveAttribute('data-state','neutral');await expect(menu(page).getByRole('button',{name:'Salvar como',exact:true})).toBeVisible();await expect(menu(page).getByRole('button',{name:'Exportar',exact:true})).toBeVisible();await menu(page).locator('#logos738-save-name').fill('Documento original');await menu(page).locator('#logos738-save-folder').selectOption('f1');await menu(page).getByRole('button',{name:'Salvar',exact:true}).click();await expect(toast(page)).toBeVisible();await expect(toast(page)).toContainText('Documento salvo');await expect(saveButton(page)).toHaveAttribute('data-save-state','success')}
@@ -638,5 +638,48 @@ test.describe('iPad save center',()=>{
   for(const label of ['Salvar','Salvar como','Exportar'])await expect(m.getByRole('button',{name:label,exact:true})).toBeVisible();
   const b=await m.boundingBox();expect(b.x).toBeGreaterThanOrEqual(0);expect(b.x+b.width).toBeLessThanOrEqual(835);
   await m.locator('#logos738-save-name').fill('Trabalho iPad');await m.getByRole('button',{name:'Salvar',exact:true}).click();await expect(page.locator('#logos739-save-toast')).toContainText('Documento salvo');
+ });
+});
+
+test.describe('Logos 7.3.10 text previews and split font color',()=>{
+ test.use({...desktopSafari,viewport:{width:1440,height:900}});
+ test('page thumbnails include plain text and continuations of long paragraphs, and refresh after changes',async({page})=>{
+  await page.goto(url);
+  await page.locator('#paper').evaluate(p=>{p.replaceChildren(document.createTextNode('Texto direto sem parágrafo.'));const para=document.createElement('p');para.textContent=Array.from({length:500},(_,i)=>'Palavra'+i+' conteúdo de pesquisa.').join(' ');p.append(para);p.dispatchEvent(new Event('input',{bubbles:true}))});
+  const previews=page.locator('#logos-nav683 .logos740-thumb-text');
+  await expect(previews.first()).toContainText('Texto direto sem parágrafo');
+  await expect(previews.nth(1)).toContainText('Palavra');
+  expect(await previews.nth(1).textContent()).not.toEqual(await previews.first().textContent());
+  await page.locator('#paper').fill('Texto atualizado imediatamente');await expect(previews.first()).toContainText('Texto atualizado imediatamente');
+ });
+ test('outline shows actual heading text with hierarchy and switches back to pages',async({page})=>{
+  await page.goto(url);await page.locator('#paper').evaluate(p=>{p.innerHTML='<h1>1 INTRODUÇÃO</h1><p>Texto</p><h2>1.1 Contexto</h2><p>Segundo texto</p>';p.dispatchEvent(new Event('input',{bubbles:true}))});
+  await page.getByRole('button',{name:/Ver sumário/}).click();
+  const heads=page.locator('#logos-nav683 .logos740-outline-item');await expect(heads).toHaveText(['1 INTRODUÇÃO · 1','1.1 Contexto · 1']);
+  expect(await heads.nth(1).evaluate(e=>parseFloat(getComputedStyle(e).paddingLeft))).toBeGreaterThan(await heads.first().evaluate(e=>parseFloat(getComputedStyle(e).paddingLeft)));
+  await page.locator('#paper').evaluate(p=>{p.innerHTML='<p>Texto sem títulos</p>';p.dispatchEvent(new Event('input',{bubbles:true}))});await expect(page.locator('.logos740-outline-empty')).toBeVisible();
+  await page.getByRole('button',{name:/Ver páginas/}).click();await expect(page.locator('.logos740-thumb-text').first()).toContainText('Texto sem títulos');
+ });
+ test('palette chooses red; main button reapplies red directly; color persists after reload',async({page})=>{
+  await page.goto(url);
+  await page.locator('#paper').evaluate(p=>{p.innerHTML='<p>Primeiro texto</p><p>Segundo texto</p>';p.dispatchEvent(new Event('input',{bubbles:true}))});
+  const select=async(index)=>page.locator('#paper').evaluate((p,i)=>{p.focus();const r=document.createRange();r.selectNodeContents(p.children[i]);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))},index);
+  const quick=page.locator('#logos740-font-apply'),palette=page.locator('#logos7216-palette');
+  await select(0);await page.locator('#logos7216-font').click();await palette.locator('[data-color="#C00000"]').click();
+  await expect(quick).toHaveAttribute('data-color','#C00000');await expect(palette).toBeHidden();
+  await select(1);await quick.click();await expect(palette).toBeHidden();
+  expect(await page.locator('#paper p').evaluateAll(ps=>ps.map(p=>[p,...p.querySelectorAll('*')].some(e=>getComputedStyle(e).color==='rgb(192, 0, 0)')))).toEqual([true,true]);
+  await page.reload();await expect(quick).toHaveAttribute('data-color','#C00000');await expect(quick.locator('rect')).toHaveAttribute('fill','#C00000')
+ });
+});
+test.describe('iPad 7.2.43 split font color',()=>{
+ test.use({...ipadPro,viewport:{width:834,height:1194}});
+ test('palette arrow and apply button both work with touch-sized targets',async({page})=>{
+  await page.goto(url);await page.locator('#paper').fill('Texto iPad');
+  await page.locator('#paper').evaluate(p=>{p.focus();const r=document.createRange();r.selectNodeContents(p);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))});
+  const quick=page.locator('#logos740-font-apply'),arrow=page.locator('#logos7216-font'),palette=page.locator('#logos7216-palette');
+  await arrow.click();await expect(palette).toBeVisible();await palette.locator('[data-color="#C00000"]').click();await expect(quick).toHaveAttribute('data-color','#C00000');
+  await quick.click();await expect(palette).toBeHidden();expect((await quick.boundingBox()).width).toBeGreaterThanOrEqual(28);
+  expect(await page.locator('#paper').evaluate(p=>[...p.querySelectorAll('*')].some(e=>getComputedStyle(e).color==='rgb(192, 0, 0)'))).toBe(true)
  });
 });
