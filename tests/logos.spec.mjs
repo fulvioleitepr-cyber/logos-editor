@@ -763,7 +763,7 @@ test('iPad portrait keeps deliberate horizontal position beyond native momentum 
 
 test('iPad responsive top bars keep all quick actions visible and page controls compact',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
- for(const size of [{width:834,height:1194},{width:1194,height:834},{width:600,height:950}]){
+ for(const size of [{width:834,height:1194},{width:768,height:1024},{width:1194,height:834},{width:600,height:950}]){
   await page.setViewportSize(size);
   const m=await page.evaluate(()=>{
    const box=e=>e.getBoundingClientRect(),q=document.querySelector('#quick'),h=box(document.querySelector('header')),n=box(document.querySelector('#name'));
