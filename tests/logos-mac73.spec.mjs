@@ -159,17 +159,17 @@ test.describe('iPad isolation',()=>{
   test('Mac preview cannot activate on touch iPad',async({page})=>{
     await page.goto(url+'?edition=mac');
     await expect(page.locator('html')).not.toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.2.47');
+    await expect(page.locator('#logos714-credit')).toContainText('7.2.48');
     await expect(page.locator('#mac73-zoom-reset')).toHaveCount(0);
   });
 });
 
-test.describe('iPad 7.2.47 qualification',()=>{
+test.describe('iPad 7.2.48 qualification',()=>{
  test.use({...ipadPro});
  test('document zoom keeps chrome and workspace fixed in both orientations',async({page})=>{
   await page.goto(url);
   await expect(page.locator('html')).toHaveClass(/logos-ipad/);
-  await expect(page.locator('#logos714-credit')).toContainText('7.2.47');
+  await expect(page.locator('#logos714-credit')).toContainText('7.2.48');
   const measure=()=>page.evaluate(()=>{const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};const w=document.querySelector('main.workspace');return {chrome:['header','#fontbar','#writing686','footer','main.workspace'].map(box),root:document.documentElement.scrollWidth,viewport:innerWidth,scroll:w.scrollWidth,client:w.clientWidth,ruler:box('#ruler')[2],paper:document.querySelector('#paper').offsetWidth}});
   for(const viewport of [{width:1194,height:834},{width:834,height:1194}]){
    await page.setViewportSize(viewport);
@@ -591,7 +591,7 @@ test.describe('Logos 7.3.13 file center',()=>{
   await page.evaluate(()=>{Storage.prototype.setItem=window.__origSet});await dialog(page).getByRole('button',{name:'Cancelar',exact:true}).click();await expect(page.locator('#logos738-folders')).not.toContainText('Pasta impossível');await page.getByRole('button',{name:'Voltar ao editor',exact:true}).click();await expect(page.locator('#paper')).toHaveText('Conteúdo protegido.');
  });
 });
-test.describe('Logos 7.2.47 library iPad',()=>{
+test.describe('Logos 7.2.48 library iPad',()=>{
  test.use({...ipadPro,viewport:{width:834,height:1194}});
  test('library and export dialog fit the viewport',async({page})=>{
   await page.goto(url);await page.locator('#logos738-quick-library').click();await expect(page.getByRole('heading',{name:'Minhas pastas',exact:true})).toBeVisible();
@@ -672,7 +672,7 @@ test.describe('Logos 7.3.13 text previews and split font color',()=>{
   await page.reload();await expect(quick).toHaveAttribute('data-color','#C00000');await expect(quick.locator('rect')).toHaveAttribute('fill','#C00000')
  });
 });
-test.describe('iPad 7.2.47 split font color',()=>{
+test.describe('iPad 7.2.48 split font color',()=>{
  test.use({...ipadPro,viewport:{width:834,height:1194}});
  test('palette arrow and apply button both work with touch-sized targets',async({page})=>{
   await page.goto(url);await page.locator('#paper').fill('Texto iPad');
@@ -715,7 +715,7 @@ test.describe('Logos 7.3.13 color controls and typography',()=>{
   await page.reload();await expect(p).toHaveText('Texto — exemplo -- literal');
  });
 });
-test.describe('iPad 7.2.47 split color controls',()=>{
+test.describe('iPad 7.2.48 split color controls',()=>{
  test.use({...ipadPro,viewport:{width:834,height:1194}});
  test('realce and shading arrow open palettes; controls stay within horizontal formatting toolbar',async({page})=>{
   await page.goto(url);const p=page.locator('#paper');await p.evaluate(p=>{p.innerHTML='<p>Texto iPad</p>';p.focus();const r=document.createRange();r.selectNodeContents(p.firstElementChild);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))});
@@ -760,7 +760,7 @@ test.describe('Logos 7.3.13 vivid font palette and exact paragraph spacing',()=>
   expect(await p.locator('p').evaluateAll(ps=>ps.map(e=>e.style.lineHeight))).toEqual(['1.15','1.15'])
  });
 });
-test.describe('iPad 7.2.47 spacing',()=>{
+test.describe('iPad 7.2.48 spacing',()=>{
  test.use({...ipadPro,viewport:{width:834,height:1194}});
  test('1.15 via compact toolbar applies to paragraph and nested styled text, saves and survives reload',async({page})=>{
   await page.goto(url);const p=page.locator('#paper');await p.evaluate(p=>{p.innerHTML='<p style="line-height:1.5"><span style="line-height:2">Primeiro parágrafo</span></p><p style="line-height:2">Segundo parágrafo</p>';p.focus();const r=document.createRange();r.selectNodeContents(p.querySelector('span'));r.collapse(true);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'));p.dispatchEvent(new Event('input',{bubbles:true}))});
@@ -769,7 +769,7 @@ test.describe('iPad 7.2.47 spacing',()=>{
  });
 });
 
-test.describe('iPad 7.2.47 centered header, visible update and device parity',()=>{
+test.describe('iPad 7.2.48 centered header, visible update and device parity',()=>{
  test.use({...ipadPro,viewport:{width:834,height:1194},serviceWorkers:'block'});
  async function inspectHeader(page){
   const h=await page.evaluate(()=>{
@@ -791,9 +791,9 @@ test.describe('iPad 7.2.47 centered header, visible update and device parity',()
   await page.reload();await expect(page.locator('#name')).toHaveValue('Projeto de pesquisa do iPad')
  });
  test('tapping update saves the document and stays in the iPad edition',async({page})=>{
-  await page.route('**/release.json*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'7.2.48',macVersion:'7.3.13'})}));
+  await page.route('**/release.json*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'7.2.49',macVersion:'7.3.13'})}));
   await page.goto(url+'?edition=ipad');const p=page.locator('#paper'),b=page.locator('#update703');
-  await expect(b).toContainText('7.2.48');await inspectHeader(page);
+  await expect(b).toContainText('7.2.49');await inspectHeader(page);
   await page.locator('#name').fill('Projeto preservado');await p.fill('Texto preservado durante a atualização.');
   await Promise.all([page.waitForURL(/edition=ipad&refresh=/),b.tap()]);
   await expect(page.locator('html')).toHaveClass(/logos-ipad/);await expect(page.locator('#name')).toHaveValue('Projeto preservado');await expect(p).toHaveText('Texto preservado durante a atualização.')
@@ -823,7 +823,7 @@ test.describe('iPad 7.2.47 centered header, visible update and device parity',()
  });
 });
 
-test.describe('iPad 7.2.47 fixed zoom track and compact footer',()=>{
+test.describe('iPad 7.2.48 fixed zoom track and compact footer',()=>{
  test.use({...ipadPro,viewport:{width:834,height:1194}});
  const geometry=page=>page.evaluate(()=>{
   const box=s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*100)/100)};
@@ -836,7 +836,7 @@ test.describe('iPad 7.2.47 fixed zoom track and compact footer',()=>{
   for(const viewport of [{width:834,height:1194},{width:1194,height:834},{width:600,height:950},{width:420,height:900}]){
    await page.setViewportSize(viewport);const m=await geometry(page);
    expect(m.brandFull).toBe(true);expect(m.footerFits).toBe(true);expect(m.root).toBeLessThanOrEqual(m.viewport+1);expect(m.footer).toBeLessThanOrEqual(36);
-   expect(m.brand).toContain('7.2.47 iPad');expect(m.brand).toContain('Fúlvio Leite');
+   expect(m.brand).toContain('7.2.48 iPad');expect(m.brand).toContain('Fúlvio Leite');
    await expect(page.locator('#logos714-credit')).toHaveCSS('background-color','rgb(11, 37, 71)');
    expect(await page.locator('#logos714-credit .logos7247-brand').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(12);
   }
@@ -887,5 +887,50 @@ test.describe('Mac 7.3.13 dark blue footer identity',()=>{
    await expect(page.locator('#logos714-credit')).toContainText('7.3.13 Mac');await expect(page.locator('#logos714-credit')).toContainText('Fúlvio Leite');
    await expect(page.locator('#logos714-credit')).toHaveCSS('background-color','rgb(11, 37, 71)');
   }
+ });
+});
+
+test.describe('iPad 7.2.48 isolated viewport',()=>{
+ test.use({...ipadPro,viewport:{width:834,height:1194}});
+ const frame=page=>page.evaluate(()=>{
+  const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
+  const w=document.querySelector('body > main.workspace'),body=document.body;
+  return {chrome:['body>header','#fontbar','#writing686','body>footer','body>main.workspace','#zoom'].map(rect),root:[scrollX,scrollY,document.documentElement.scrollLeft,document.documentElement.scrollTop],rootWidth:document.documentElement.scrollWidth,screenWidth:innerWidth,viewportScale:visualViewport?.scale||1,bodyPosition:getComputedStyle(body).position,contain:getComputedStyle(w).contain,scroll:[w.scrollLeft,w.scrollTop,w.scrollWidth,w.clientWidth],zoom:Number(document.querySelector('#zoom').value),paperScale:Number(getComputedStyle(document.querySelector('#paper')).zoom)};
+ });
+ test('only the document can scroll while the App shell stays locked at 128–200%',async({page})=>{
+  await page.goto(url);const p=page.locator('#paper'),slider=page.locator('#zoom');
+  await p.fill(Array.from({length:100},(_,i)=>'Linha do documento '+i).join('\n'));
+  for(const size of [{width:834,height:1194},{width:1194,height:834}]){
+   await page.setViewportSize(size);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   await slider.evaluate(e=>{e.value=127;e.dispatchEvent(new Event('input',{bubbles:true}))});
+   const base=await frame(page);expect(base.bodyPosition).toBe('fixed');expect(base.contain).toContain('strict');
+   for(const v of [127,128,129,130,135,150,175,200]){
+    await slider.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);
+    await page.evaluate(()=>{window.scrollTo(400,400);document.documentElement.scrollLeft=400;document.documentElement.scrollTop=400;document.body.scrollLeft=400;document.body.scrollTop=400});
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const m=await frame(page);expect(m.chrome).toEqual(base.chrome);expect(m.root).toEqual([0,0,0,0]);expect(m.rootWidth).toBeLessThanOrEqual(m.screenWidth+1);expect(m.paperScale).toBeCloseTo(v/100,2);
+   }
+   await page.evaluate(()=>{const w=document.querySelector('main.workspace');w.scrollLeft=200;w.scrollTop=200});
+   const moved=await frame(page);expect(moved.root).toEqual([0,0,0,0]);expect(moved.chrome).toEqual(base.chrome);expect(moved.scroll[0]).toBeGreaterThanOrEqual(100);expect(moved.scroll[1]).toBeGreaterThanOrEqual(100);
+  }
+  await page.reload();await expect(page.locator('#z')).toHaveText('200%');await expect(p).toContainText('Linha do documento 99');
+ });
+ test('two finger gesture changes only document zoom, not browser viewport or toolbars',async({page})=>{
+  await page.goto(url);await page.locator('#ipad7246-zoom-reset').tap();
+  const before=await frame(page);
+  const dispatch=(type,span)=>page.evaluate(({type,span})=>{
+   const work=document.querySelector('main.workspace'),r=work.getBoundingClientRect();
+   const event=new Event(type,{bubbles:true,cancelable:true});
+   Object.defineProperty(event,'touches',{value:type==='touchend'?[]:[{clientX:r.left+20,clientY:r.top+50},{clientX:r.left+20+span,clientY:r.top+50}]});
+   work.dispatchEvent(event);return event.defaultPrevented;
+  },{type,span});
+  expect(await dispatch('touchstart',100)).toBe(true);
+  for(const v of [127,130,150,200,240]){
+   expect(await dispatch('touchmove',v)).toBe(true);await expect(page.locator('#z')).toHaveText(Math.min(200,v)+'%');
+   const m=await frame(page);expect(m.root).toEqual([0,0,0,0]);expect(m.chrome).toEqual(before.chrome);expect(m.viewportScale).toBeCloseTo(before.viewportScale,2);
+  }
+  await dispatch('touchend',0);
+  await page.reload();await expect(page.locator('#z')).toHaveText('200%');
+  await page.locator('#ipad7246-zoom-reset').tap();await expect(page.locator('#z')).toHaveText('100%');
  });
 });
