@@ -768,9 +768,9 @@ test('iPad responsive top bars keep all quick actions visible and page controls 
   const m=await page.evaluate(()=>{
    const box=e=>e.getBoundingClientRect(),q=document.querySelector('#quick'),h=box(document.querySelector('header')),n=box(document.querySelector('#name'));
    const group=document.querySelector('#logos725-page'),font=document.querySelector('#fontbar'),caseButton=document.querySelector('#logos727-case');
-   return {quickFits:[...q.querySelectorAll('button')].filter(b=>b.getClientRects().length).every(b=>{const r=box(b),p=box(q);return r.left>=p.left-1&&r.right<=p.right+1&&r.top>=h.top-1&&r.bottom<=h.bottom+1}),titleDelta:Math.abs((n.left+n.right-h.left-h.right)/2),pageAbove:box(group).bottom<=box(font).top+1,pageHeight:box(group).height,caseNearFont:font.contains(caseButton)&&!caseButton.closest('#logos727-tools'),rootFits:document.documentElement.scrollWidth<=innerWidth+1};
+   return {quickFits:[...q.querySelectorAll('button')].filter(b=>b.getClientRects().length).every(b=>{const r=box(b),p=box(q);return r.left>=p.left-1&&r.right<=p.right+1&&r.top>=h.top-1&&r.bottom<=h.bottom+1}),titleDelta:Math.abs((n.left+n.right-h.left-h.right)/2),pageBelow:document.querySelector('body > footer').contains(group),modesAbove:document.querySelector('body > header').contains(document.querySelector('#logos717-modes')),modeFits:[...document.querySelectorAll('#logos717-modes button')].every(b=>{const r=box(b);return r.left>=h.left-1&&r.right<=h.right+1&&r.top>=h.top-1&&r.bottom<=h.bottom+1}),pageHeight:box(group).height,caseNearFont:font.contains(caseButton)&&!caseButton.closest('#logos727-tools'),rootFits:document.documentElement.scrollWidth<=innerWidth+1};
   });
-  expect(m.quickFits).toBe(true);expect(m.titleDelta).toBeLessThan(2);expect(m.pageAbove).toBe(true);expect(m.pageHeight).toBeLessThanOrEqual(31);expect(m.caseNearFont).toBe(true);expect(m.rootFits).toBe(true);
+  expect(m.quickFits).toBe(true);expect(m.titleDelta).toBeLessThan(2);expect(m.pageBelow).toBe(true);expect(m.modesAbove).toBe(true);expect(m.modeFits).toBe(true);expect(m.pageHeight).toBeLessThanOrEqual(31);expect(m.caseNearFont).toBe(true);expect(m.rootFits).toBe(true);
  }
  await page.locator('#logos725-orientation').selectOption('Paisagem');await expect(page.locator('#orientation')).toHaveValue('Paisagem');
 });
@@ -808,9 +808,9 @@ test('iPad ribbon has exactly two steady aligned formatting rows without orphane
   const m=await page.evaluate(()=>{
    const font=document.querySelector('#fontbar'),writing=document.querySelector('#writing686'),revision=document.querySelector('#logos727-tools'),bounds=e=>e.getBoundingClientRect();
    const day=e=>{const r=bounds(e),visible=[...e.children].filter(b=>{const a=bounds(b);return a.width>0&&a.height>0&&getComputedStyle(b).visibility!=='hidden'&&getComputedStyle(b).position!=='absolute'});return {height:r.height,wrap:getComputedStyle(e).flexWrap,aligned:visible.every(b=>{const a=bounds(b);return a.top>=r.top-1&&a.bottom<=r.bottom+1}),start:visible.length?Math.min(...visible.map(b=>bounds(b).left))-r.left:0,scroll:e.scrollWidth,client:e.clientWidth}};
-   return {font:day(font),writing:day(writing),groupInWriting:writing.contains(revision),pageInDock:document.querySelector('#logos725-modedock').contains(document.querySelector('#logos725-page')),root:document.documentElement.scrollWidth<=innerWidth+1,revisionLabels:[...revision.querySelectorAll('button')].every(b=>b.getAttribute('aria-label')&&b.querySelector('svg'))};
+   return {font:day(font),writing:day(writing),groupInWriting:writing.contains(revision),pageInFooter:document.querySelector('body > footer').contains(document.querySelector('#logos725-page')),root:document.documentElement.scrollWidth<=innerWidth+1,revisionLabels:[...revision.querySelectorAll('button')].every(b=>b.getAttribute('aria-label')&&b.querySelector('svg'))};
   });
-  expect(m.groupInWriting).toBe(true);expect(m.pageInDock).toBe(true);expect(m.root).toBe(true);expect(m.revisionLabels).toBe(true);
+  expect(m.groupInWriting).toBe(true);expect(m.pageInFooter).toBe(true);expect(m.root).toBe(true);expect(m.revisionLabels).toBe(true);
   for(const row of [m.font,m.writing]){expect(row.height).toBe(36);expect(row.wrap).toBe('nowrap');expect(row.aligned).toBe(true);expect(row.start).toBeLessThanOrEqual(8)}
   if(viewport.width===1194){expect(m.font.scroll).toBeLessThanOrEqual(m.font.client+2);expect(m.writing.scroll).toBeLessThanOrEqual(m.writing.client+2)}
  }
