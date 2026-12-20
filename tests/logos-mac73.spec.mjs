@@ -9,7 +9,7 @@ test.describe('Mac 7.3 regression',()=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
     await expect(page.locator('html')).toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.3.8 Mac');
+    await expect(page.locator('#logos714-credit')).toContainText('7.3.9 Mac');
     const measure=()=>page.evaluate(()=>{
       const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
       const w=document.querySelector('main.workspace');
@@ -159,17 +159,17 @@ test.describe('iPad isolation',()=>{
   test('Mac preview cannot activate on touch iPad',async({page})=>{
     await page.goto(url+'?edition=mac');
     await expect(page.locator('html')).not.toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.2.41');
+    await expect(page.locator('#logos714-credit')).toContainText('7.2.42');
     await expect(page.locator('#mac73-zoom-reset')).toHaveCount(0);
   });
 });
 
-test.describe('iPad 7.2.41 qualification',()=>{
+test.describe('iPad 7.2.42 qualification',()=>{
  test.use({...ipadPro});
  test('document zoom keeps chrome and workspace fixed in both orientations',async({page})=>{
   await page.goto(url);
   await expect(page.locator('html')).toHaveClass(/logos-ipad/);
-  await expect(page.locator('#logos714-credit')).toContainText('7.2.41');
+  await expect(page.locator('#logos714-credit')).toContainText('7.2.42');
   const measure=()=>page.evaluate(()=>{const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};const w=document.querySelector('main.workspace');return {chrome:['header','#fontbar','#writing686','footer','main.workspace'].map(box),root:document.documentElement.scrollWidth,viewport:innerWidth,scroll:w.scrollWidth,client:w.clientWidth,ruler:box('#ruler')[2],paper:document.querySelector('#paper').offsetWidth}});
   for(const viewport of [{width:1194,height:834},{width:834,height:1194}]){
    await page.setViewportSize(viewport);
@@ -294,7 +294,7 @@ test.describe('Biblioteca de pesquisa — iPad',()=>{
  });
 });
 
-test.describe('Mac 7.3.8 compact chrome',()=>{
+test.describe('Mac 7.3.9 compact chrome',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  test('header and footer stay in a single 26 px row at desktop and compact window sizes',async({page})=>{
   await page.goto(url);
@@ -328,7 +328,7 @@ test.describe('Mac 7.3.8 compact chrome',()=>{
  });
 });
 
-test.describe('Academic 7.3.8 regression',()=>{
+test.describe('Academic 7.3.9 regression',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  const open=async page=>page.getByRole('button',{name:'Logos Academic',exact:true}).click();
  const cite=async page=>page.getByRole('button',{name:'Inserir citação autor-data',exact:true}).click();
@@ -389,7 +389,7 @@ test.describe('Academic 7.3.8 regression',()=>{
  });
 });
 
-test.describe('Montador inteligente Academic 7.3.8',()=>{
+test.describe('Montador inteligente Academic 7.3.9',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  async function openBuilder(page){
   await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
@@ -478,7 +478,7 @@ test.describe('Montador Academic iPad',()=>{
  });
 });
 
-test.describe('Sumário direto 7.3.8',()=>{
+test.describe('Sumário direto 7.3.9',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  test('opens directly without registration, creates chapter and subtitle, and persists',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));let prompts=0;page.on('dialog',d=>{prompts++;d.dismiss()});
@@ -511,7 +511,7 @@ test.describe('Sumário direto 7.3.8',()=>{
  });
 });
 
-test.describe('Logos 7.3.8 file center',()=>{
+test.describe('Logos 7.3.9 file center',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  const dialog=page=>page.locator('#logos738-files');
  const row=(page,name)=>page.locator('#entries .logos738-row').filter({has:page.getByRole('button',{name,exact:true})});
@@ -591,11 +591,52 @@ test.describe('Logos 7.3.8 file center',()=>{
   await page.evaluate(()=>{Storage.prototype.setItem=window.__origSet});await dialog(page).getByRole('button',{name:'Cancelar',exact:true}).click();await expect(page.locator('#logos738-folders')).not.toContainText('Pasta impossível');await page.getByRole('button',{name:'Voltar ao editor',exact:true}).click();await expect(page.locator('#paper')).toHaveText('Conteúdo protegido.');
  });
 });
-test.describe('Logos 7.2.41 library iPad',()=>{
+test.describe('Logos 7.2.42 library iPad',()=>{
  test.use({...ipadPro,viewport:{width:834,height:1194}});
  test('library and export dialog fit the viewport',async({page})=>{
   await page.goto(url);await page.locator('#logos738-quick-library').click();await expect(page.getByRole('heading',{name:'Minhas pastas',exact:true})).toBeVisible();
   const fits=await page.locator('#library').evaluate(el=>el.scrollWidth<=el.clientWidth+1);expect(fits).toBe(true);
   await page.getByRole('button',{name:'Voltar ao editor',exact:true}).click();await page.locator('#logos738-quick-export').click();const b=await page.locator('#logos738-files').boundingBox();expect(b.x).toBeGreaterThanOrEqual(0);expect(b.x+b.width).toBeLessThanOrEqual(835)
+ });
+});
+
+test.describe('Logos 7.3.9 save center and receipt',()=>{
+ test.use({...desktopSafari,viewport:{width:1440,height:900}});
+ const menu=page=>page.locator('#logos738-files'),saveButton=page=>page.locator('#logos738-quick-save'),toast=page=>page.locator('#logos739-save-toast');
+ async function firstSave(page){await page.locator('#paper').fill('Primeiro texto');await saveButton(page).click();await expect(menu(page).locator('#logos739-save-receipt')).toHaveAttribute('data-state','neutral');await expect(menu(page).getByRole('button',{name:'Salvar como',exact:true})).toBeVisible();await expect(menu(page).getByRole('button',{name:'Exportar',exact:true})).toBeVisible();await menu(page).locator('#logos738-save-name').fill('Documento original');await menu(page).locator('#logos738-save-folder').selectOption('f1');await menu(page).getByRole('button',{name:'Salvar',exact:true}).click();await expect(toast(page)).toBeVisible();await expect(toast(page)).toContainText('Documento salvo');await expect(saveButton(page)).toHaveAttribute('data-save-state','success')}
+ test('first save confirms only after choosing destination; saved click opens three options and confirms again',async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await firstSave(page);
+  await page.locator('#paper').fill('Conteúdo revisado');await expect(saveButton(page)).not.toHaveAttribute('data-save-state','success');
+  await saveButton(page).click();await expect(menu(page).getByRole('heading',{name:'Salvar e exportar'})).toBeVisible();
+  await expect(menu(page).locator('#logos739-save-receipt')).toHaveAttribute('data-state','success');
+  await expect(menu(page).locator('#logos739-save-receipt')).toContainText('Trabalhos acadêmicos');
+  for(const label of ['Salvar','Salvar como','Exportar'])await expect(menu(page).getByRole('button',{name:label,exact:true})).toBeVisible();
+  await menu(page).getByRole('button',{name:'Salvar',exact:true}).click();await expect(menu(page)).toBeHidden();await expect(toast(page)).toContainText('Documento salvo');
+  await page.reload();await expect(page.locator('#paper')).toHaveText('Conteúdo revisado');expect(errors).toEqual([])
+ });
+ test('save as preserves original; export choice opens formats; shortcut saves without dialog',async({page})=>{
+  await page.goto(url);await firstSave(page);
+  await saveButton(page).click();await menu(page).getByRole('button',{name:'Salvar como',exact:true}).click();
+  await menu(page).locator('#logos738-save-name').fill('Cópia acadêmica');await menu(page).locator('#logos738-save-folder').selectOption('f2');await menu(page).getByRole('button',{name:'Salvar cópia',exact:true}).click();
+  await expect(toast(page)).toContainText('Cópia salva');await expect(page.locator('#name')).toHaveValue('Cópia acadêmica');
+  const docs=await page.evaluate(()=>JSON.parse(localStorage.getItem('logos-library-v2')).docs);expect(docs.some(d=>d.name==='Documento original'&&d.folder==='f1')).toBe(true);expect(docs.some(d=>d.name==='Cópia acadêmica'&&d.folder==='f2')).toBe(true);
+  await saveButton(page).click();await menu(page).getByRole('button',{name:'Exportar',exact:true}).click();await expect(menu(page).getByRole('heading',{name:'Exportar documento'})).toBeVisible();await expect(menu(page).locator('#logos738-export-native')).toBeVisible();await menu(page).getByRole('button',{name:'Fechar',exact:true}).click();
+  await page.locator('#paper').fill('Alteração via atalho');await page.keyboard.press('Meta+s');await expect(menu(page)).toBeHidden();await expect(toast(page)).toContainText('Documento salvo');
+  await page.reload();await expect(page.locator('#paper')).toHaveText('Alteração via atalho');
+ });
+ test('storage failure never displays a false check mark',async({page})=>{
+  await page.goto(url);await firstSave(page);await page.locator('#paper').fill('Texto protegido');
+  await page.evaluate(()=>{window.__storageSet739=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw Error('quota simulated')}});
+  try{await saveButton(page).click();await expect(menu(page).locator('#logos739-save-receipt')).toHaveAttribute('data-state','error');await expect(menu(page).locator('#logos739-save-receipt')).toContainText('Não foi possível salvar');await expect(saveButton(page)).toHaveAttribute('data-save-state','error');await expect(menu(page).getByRole('button',{name:'Exportar',exact:true})).toBeVisible();await menu(page).getByRole('button',{name:'Fechar',exact:true}).click();await expect(page.locator('#paper')).toHaveText('Texto protegido')}finally{await page.evaluate(()=>{Storage.prototype.setItem=window.__storageSet739})}
+  await saveButton(page).click();await expect(menu(page).locator('#logos739-save-receipt')).toHaveAttribute('data-state','success');
+ });
+});
+test.describe('iPad save center',()=>{
+ test.use({...ipadPro,viewport:{width:834,height:1194}});
+ test('first-save actions stay in viewport and confirmation is visible',async({page})=>{
+  await page.goto(url);await page.locator('#paper').fill('Texto iPad');await page.locator('#logos738-quick-save').click();const m=page.locator('#logos738-files');
+  for(const label of ['Salvar','Salvar como','Exportar'])await expect(m.getByRole('button',{name:label,exact:true})).toBeVisible();
+  const b=await m.boundingBox();expect(b.x).toBeGreaterThanOrEqual(0);expect(b.x+b.width).toBeLessThanOrEqual(835);
+  await m.locator('#logos738-save-name').fill('Trabalho iPad');await m.getByRole('button',{name:'Salvar',exact:true}).click();await expect(page.locator('#logos739-save-toast')).toContainText('Documento salvo');
  });
 });
