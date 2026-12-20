@@ -21,8 +21,13 @@ test('startup, academic defaults, page preview, notes, thumbnails, persistence',
 test('fixed workspace and page layout',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  const m=await page.locator('.workspace').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth,overflow:getComputedStyle(el).overflowX}));
- expect(m.overflow).toBe('auto'); // intentional workspace-only horizontal scrolling at high zoom
+ expect(m.overflow).toBe('hidden'); // fit mode must not expose horizontal scrolling
  expect(m.scroll).toBeLessThanOrEqual(m.client+2);
+ await page.locator('#zoom').evaluate(e=>{e.value=200;e.dispatchEvent(new Event('input',{bubbles:true}))});
+ await expect(page.locator('#z')).toHaveText('200%');
+ await expect(page.locator('.workspace')).toHaveCSS('overflow-x','auto');
+ const high=await page.locator('.workspace').evaluate(e=>({scroll:e.scrollWidth,client:e.clientWidth,root:document.documentElement.scrollWidth,viewport:innerWidth}));
+ expect(high.scroll).toBeGreaterThan(high.client);expect(high.root).toBeLessThanOrEqual(high.viewport+1);
 });
 
 test('insert image, resize, align, border and persist',async({page})=>{
@@ -81,8 +86,8 @@ test('compact workspace panels and distraction-free focus',async({page})=>{
  await page.setViewportSize({width:1180,height:820});
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.locator('#premium700-toggle').click();
- await expect(page.locator('#logos-nav683')).toHaveCSS('width','106px');
- await expect(page.locator('#premium700')).toHaveCSS('width','120px');
+ await expect(page.locator('#logos-nav683')).toHaveCSS('width','96px');
+ await expect(page.locator('#premium700')).toHaveCSS('width','146px');
  const before=await page.locator('.workspace').evaluate(e=>e.clientWidth);
  await page.locator('#focusMode').click();
  await expect(page.locator('#logos-nav683')).toBeHidden();
@@ -566,7 +571,9 @@ test.describe('Mac paragraph formatting',()=>{
  });
 });
 
-test('release check announces a newer version without reloading the active draft',async({page})=>{
+test.describe('release check with isolated HTTP fixture',()=>{
+ test.use({serviceWorkers:'block'});
+ test('release check announces a newer version without reloading the active draft',async({page})=>{
  const next=release.version.split('.').map(Number);next[2]++;const future=next.join('.');
  let advertised=release.version;
  await page.route('**/release.json*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({...release,version:advertised})}));
@@ -577,6 +584,7 @@ test('release check announces a newer version without reloading the active draft
  await expect.poll(async()=>{await page.evaluate(()=>window.dispatchEvent(new Event('online')));return page.locator('#update703').textContent()}).toContain('Atualizar '+future);
  await expect(page.locator('#paper')).toContainText('Documento preservado');
  await expect(page.locator('footer #logos714-credit')).toContainText(release.version);
+ });
 });
 
 test.describe('Mac centered title',()=>{
