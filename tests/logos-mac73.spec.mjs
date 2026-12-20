@@ -657,7 +657,7 @@ test.describe('Logos 7.3.10 text previews and split font color',()=>{
   await page.getByRole('button',{name:/Ver sumário/}).click();
   const heads=page.locator('#logos-nav683 .logos740-outline-item');await expect(heads).toHaveText(['1 INTRODUÇÃO · 1','1.1 Contexto · 1']);
   expect(await heads.nth(1).evaluate(e=>parseFloat(getComputedStyle(e).paddingLeft))).toBeGreaterThan(await heads.first().evaluate(e=>parseFloat(getComputedStyle(e).paddingLeft)));
-  await page.locator('#paper').fill('Texto sem títulos');await expect(page.locator('.logos740-outline-empty')).toBeVisible();
+  await page.locator('#paper').evaluate(p=>{p.innerHTML='<p>Texto sem títulos</p>';p.dispatchEvent(new Event('input',{bubbles:true}))});await expect(page.locator('.logos740-outline-empty')).toBeVisible();
   await page.getByRole('button',{name:/Ver páginas/}).click();await expect(page.locator('.logos740-thumb-text').first()).toContainText('Texto sem títulos');
  });
  test('palette chooses red; main button reapplies red directly; color persists after reload',async({page})=>{
