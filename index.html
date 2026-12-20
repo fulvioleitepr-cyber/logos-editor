@@ -1915,7 +1915,7 @@ html.logos-ipad:not(.logos-mac73) body > footer .logos7247-actions{overflow-x:au
  // Handle single-finger horizontal drags in the document, but preserve native vertical scrolling,
  // tap-to-edit, long-press text selection, the ruler and the existing two-finger zoom.
  let pan=null,heldX=null,holdUntil=0,settleFrame=0;
- const portrait=()=>innerWidth<innerHeight;
+ const portrait=()=>innerWidth<innerHeight||$('orientation').value==='Retrato';
  const maxX=()=>Math.max(0,w.scrollWidth-w.clientWidth);
  const boundedX=x=>Math.min(maxX(),Math.max(0,x));
  const releaseHold=()=>{heldX=null;holdUntil=0;cancelAnimationFrame(settleFrame);settleFrame=0};
@@ -1971,6 +1971,7 @@ html.logos-ipad:not(.logos-mac73) body > footer .logos7247-actions{overflow-x:au
  p.addEventListener('beforeinput',releaseHold,{passive:true});
  $('zoom').addEventListener('input',()=>{pan=null;releaseHold()});
  window.addEventListener('orientationchange',()=>{pan=null;releaseHold()},{passive:true});
+ $('logos725-orientation').addEventListener('change',()=>{pan=null;releaseHold()});
  const dim=(n,fallback)=>Number.isFinite(n)&&n>0?Math.round(n*100)/100:fallback;
  function sync(){
   frame=0;if(guard)return;guard=true;

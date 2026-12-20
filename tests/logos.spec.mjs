@@ -742,9 +742,10 @@ test('iPad keeps the exact horizontal position after releasing a one-finger shee
 });
 
 test('iPad portrait keeps deliberate horizontal position beyond native momentum and during vertical gestures',async({page})=>{
- await page.setViewportSize({width:834,height:1194});await page.goto('http://127.0.0.1:8765/index.html');
+ await page.setViewportSize({width:1194,height:834});await page.goto('http://127.0.0.1:8765/index.html');
+ await expect(page.locator('#logos725-orientation')).toHaveValue('Retrato');
  const w=page.locator('main.workspace');
- await page.locator('#zoom').evaluate(e=>{e.value=150;e.dispatchEvent(new Event('input',{bubbles:true}))});
+ await page.locator('#zoom').evaluate(e=>{e.value=200;e.dispatchEvent(new Event('input',{bubbles:true}))});
  const finger=(type,x,y)=>w.evaluate((work,{type,x,y})=>{const event=new Event(type,{bubbles:true,cancelable:true});Object.defineProperty(event,'touches',{value:type==='touchend'?[]:[{identifier:7,clientX:x,clientY:y}]});work.querySelector('#paper').dispatchEvent(event);return event.defaultPrevented},{type,x,y});
  await finger('touchstart',400,300);expect(await finger('touchmove',250,300)).toBe(true);await finger('touchend',250,300);
  const target=await w.evaluate(e=>e.scrollLeft);expect(target).toBeGreaterThan(100);
