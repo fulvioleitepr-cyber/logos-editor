@@ -53,18 +53,18 @@ test('insert image, resize, align, border and persist',async({page})=>{
  expect(errors).toEqual([]);
 });
 
-test('independent header and footer controls preserve page metadata',async({page})=>{
+test('combined header and footer control preserves both page metadata fields',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
- await page.locator('#logos-header694').click();
+ const details=page.locator('#logos-ipad-page-details');
+ await expect(details).toBeVisible();
+ await expect(page.locator('#logos-header694,#logos-footer694')).toHaveCount(0);
+ await details.click();
  await expect(page.locator('#l66h')).toBeFocused();
  await page.locator('#l66h').fill('Cabeçalho acadêmico');
- await page.locator('#l66apply').click();
- await page.locator('#logos-footer694').click();
- await expect(page.locator('#l66f')).toBeFocused();
  await page.locator('#l66f').fill('Rodapé acadêmico');
  await page.locator('#l66apply').click();
  await page.reload();
- await page.locator('#logos-footer694').click();
+ await details.click();
  await expect(page.locator('#l66h')).toHaveValue('Cabeçalho acadêmico');
  await expect(page.locator('#l66f')).toHaveValue('Rodapé acadêmico');
 });
@@ -124,7 +124,7 @@ test('academic tools generate editable structure and reference',async({page})=>{
 });
 test('essential toolbar icons remain accessible',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
- for(const id of ['logos-header694','logos-footer694','logos-note683','image693-insert','proof691-open']){
+ for(const id of ['logos-ipad-page-details','logos-note683','image693-insert','proof691-open']){
  const b=page.locator('#'+id);await expect(b).toBeVisible();await expect(b.locator('svg')).toHaveCount(1);await expect(b).toHaveAttribute('aria-label',/.+/);
  }
 });
@@ -612,4 +612,4 @@ test('clipboard toolbar inserts text at saved cursor via permission fallback',as
 test('six page number positions persist and configure print and preview',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');await page.locator('#logos7223-numbering').click();await page.locator('#l66n').check();await expect(page.locator('#l66pos')).toHaveValue('bottom');await page.locator('#l66pos').selectOption('bottom');await page.locator('#l66align').selectOption('center');await page.locator('#l66apply').click();await expect.poll(()=>page.locator('#printPage').textContent()).toContain('@bottom-center');await page.reload();await page.locator('#logos7223-numbering').click();await expect(page.locator('#l66align')).toHaveValue('center');await page.locator('#l66pos').selectOption('top');await page.locator('#l66align').selectOption('left');await page.locator('#l66apply').click();await expect.poll(()=>page.locator('#printPage').textContent()).toContain('@top-left')});
 test.describe('Desktop persistent clipboard and tooltips',()=>{test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1,userAgent:devices['Desktop Safari'].userAgent});test('copy paste remain visible and tooltip appears',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');await expect(page.locator('#logos7222-copy')).toBeInViewport();await expect(page.locator('#logos7222-paste')).toBeInViewport();await page.locator('#logos7222-copy').hover();await expect(page.locator('#logos7223-tooltip')).toContainText('Copiar seleção');await expect(page.locator('#logos7223-tooltip')).toBeVisible();await page.locator('#fontbar').evaluate(e=>e.scrollLeft=e.scrollWidth);await expect(page.locator('#logos7222-copy')).toBeInViewport()})});
 test.describe('Desktop enhanced hover',()=>{test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1,userAgent:devices['Desktop Safari'].userAgent});test('copy button highlights and magnifies icon without changing layout',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');const b=page.locator('#logos7222-copy');const before=await b.boundingBox();await b.hover();await expect(b).toHaveCSS('background-color','rgb(207, 221, 240)');await expect(b.locator('svg')).toHaveCSS('transform','matrix(1.22, 0, 0, 1.22, 0, 0)');expect((await b.boundingBox()).width).toBeCloseTo(before.width,0);await page.locator('#name').hover();await expect(b.locator('svg')).toHaveCSS('transform','none')})});
-test('distinct academic commands have visible labels and insert a persistent note',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');for(const [id,label] of [['logos-header694','Cabeçalho'],['logos-footer694','Inserir rodapé'],['logos-note683','Nota de rodapé acadêmica']]){const b=page.locator('#'+id);await expect(b).toHaveAttribute('aria-label',label);await expect(b.locator('.logos7225-label')).toBeVisible();await expect(b.locator('.logos7225-label')).toHaveText(label)}await page.locator('#paper').fill('Texto acadêmico');await page.locator('#paper').press('End');page.once('dialog',d=>d.accept('Nota acadêmica de teste'));await page.locator('#logos-note683').click();await expect(page.locator('#paper sup')).toHaveText('[1]');await expect(page.locator('#paper [data-note="1"]')).toContainText('Nota acadêmica de teste');await page.reload();await expect(page.locator('#paper [data-note="1"]')).toContainText('Nota acadêmica de teste');await page.locator('#proof691-open').click();await expect(page.locator('#proof691-pages .proof691-notes')).toContainText('Nota acadêmica de teste')});
+test('distinct academic commands have visible labels and insert a persistent note',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');for(const [id,label] of [['logos-ipad-page-details','Cabeçalho e rodapé'],['logos-note683','Nota de rodapé acadêmica']]){const b=page.locator('#'+id);await expect(b).toHaveAttribute('aria-label',label);await expect(b.locator('.logos7225-label')).toBeVisible();await expect(b.locator('.logos7225-label')).toHaveText(label)}await page.locator('#paper').fill('Texto acadêmico');await page.locator('#paper').press('End');page.once('dialog',d=>d.accept('Nota acadêmica de teste'));await page.locator('#logos-note683').click();await expect(page.locator('#paper sup')).toHaveText('[1]');await expect(page.locator('#paper [data-note="1"]')).toContainText('Nota acadêmica de teste');await page.reload();await expect(page.locator('#paper [data-note="1"]')).toContainText('Nota acadêmica de teste');await page.locator('#proof691-open').click();await expect(page.locator('#proof691-pages .proof691-notes')).toContainText('Nota acadêmica de teste')});
