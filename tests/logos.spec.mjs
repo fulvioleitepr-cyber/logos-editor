@@ -800,3 +800,19 @@ test('iPad keyboard visual viewport leaves room to write and can reopen the seco
  await expect(page.locator('body')).not.toHaveClass(/logos7251-keyboard/);await expect(page.locator('#writing686')).toBeVisible();
  await expect(page.locator('#paper')).toHaveText('Texto de teste para o teclado');
 });
+
+test('iPad ribbon has exactly two steady aligned formatting rows without orphaned revision controls',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ for(const viewport of [{width:1194,height:834},{width:1024,height:768},{width:834,height:1194},{width:600,height:950}]){
+  await page.setViewportSize(viewport);
+  const m=await page.evaluate(()=>{
+   const font=document.querySelector('#fontbar'),writing=document.querySelector('#writing686'),revision=document.querySelector('#logos727-tools'),bounds=e=>e.getBoundingClientRect();
+   const day=e=>{const r=bounds(e),visible=[...e.children].filter(b=>{const a=bounds(b);return a.width>0&&a.height>0&&getComputedStyle(b).visibility!=='hidden'&&getComputedStyle(b).position!=='absolute'});return {height:r.height,wrap:getComputedStyle(e).flexWrap,aligned:visible.every(b=>{const a=bounds(b);return a.top>=r.top-1&&a.bottom<=r.bottom+1}),start:visible.length?Math.min(...visible.map(b=>bounds(b).left))-r.left:0,scroll:e.scrollWidth,client:e.clientWidth}};
+   return {font:day(font),writing:day(writing),groupInWriting:writing.contains(revision),pageInDock:document.querySelector('#logos725-modedock').contains(document.querySelector('#logos725-page')),root:document.documentElement.scrollWidth<=innerWidth+1,revisionLabels:[...revision.querySelectorAll('button')].every(b=>b.getAttribute('aria-label')&&b.querySelector('svg'))};
+  });
+  expect(m.groupInWriting).toBe(true);expect(m.pageInDock).toBe(true);expect(m.root).toBe(true);expect(m.revisionLabels).toBe(true);
+  for(const row of [m.font,m.writing]){expect(row.height).toBe(36);expect(row.wrap).toBe('nowrap');expect(row.aligned).toBe(true);expect(row.start).toBeLessThanOrEqual(8)}
+  if(viewport.width===1194){expect(m.font.scroll).toBeLessThanOrEqual(m.font.client+2);expect(m.writing.scroll).toBeLessThanOrEqual(m.writing.client+2)}
+ }
+ await page.locator('#logos727-stats').click();await expect(page.locator('#logos727-dialog')).toBeVisible();
+});
