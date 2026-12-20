@@ -9,7 +9,7 @@ test.describe('Mac 7.3 regression',()=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
     await expect(page.locator('html')).toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.3.7 Mac');
+    await expect(page.locator('#logos714-credit')).toContainText('7.3.8 Mac');
     const measure=()=>page.evaluate(()=>{
       const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
       const w=document.querySelector('main.workspace');
@@ -159,17 +159,17 @@ test.describe('iPad isolation',()=>{
   test('Mac preview cannot activate on touch iPad',async({page})=>{
     await page.goto(url+'?edition=mac');
     await expect(page.locator('html')).not.toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.2.40');
+    await expect(page.locator('#logos714-credit')).toContainText('7.2.41');
     await expect(page.locator('#mac73-zoom-reset')).toHaveCount(0);
   });
 });
 
-test.describe('iPad 7.2.40 qualification',()=>{
+test.describe('iPad 7.2.41 qualification',()=>{
  test.use({...ipadPro});
  test('document zoom keeps chrome and workspace fixed in both orientations',async({page})=>{
   await page.goto(url);
   await expect(page.locator('html')).toHaveClass(/logos-ipad/);
-  await expect(page.locator('#logos714-credit')).toContainText('7.2.40');
+  await expect(page.locator('#logos714-credit')).toContainText('7.2.41');
   const measure=()=>page.evaluate(()=>{const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};const w=document.querySelector('main.workspace');return {chrome:['header','#fontbar','#writing686','footer','main.workspace'].map(box),root:document.documentElement.scrollWidth,viewport:innerWidth,scroll:w.scrollWidth,client:w.clientWidth,ruler:box('#ruler')[2],paper:document.querySelector('#paper').offsetWidth}});
   for(const viewport of [{width:1194,height:834},{width:834,height:1194}]){
    await page.setViewportSize(viewport);
@@ -294,7 +294,7 @@ test.describe('Biblioteca de pesquisa — iPad',()=>{
  });
 });
 
-test.describe('Mac 7.3.7 compact chrome',()=>{
+test.describe('Mac 7.3.8 compact chrome',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  test('header and footer stay in a single 26 px row at desktop and compact window sizes',async({page})=>{
   await page.goto(url);
@@ -328,7 +328,7 @@ test.describe('Mac 7.3.7 compact chrome',()=>{
  });
 });
 
-test.describe('Academic 7.3.7 regression',()=>{
+test.describe('Academic 7.3.8 regression',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  const open=async page=>page.getByRole('button',{name:'Logos Academic',exact:true}).click();
  const cite=async page=>page.getByRole('button',{name:'Inserir citação autor-data',exact:true}).click();
@@ -389,7 +389,7 @@ test.describe('Academic 7.3.7 regression',()=>{
  });
 });
 
-test.describe('Montador inteligente Academic 7.3.7',()=>{
+test.describe('Montador inteligente Academic 7.3.8',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  async function openBuilder(page){
   await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
@@ -478,7 +478,7 @@ test.describe('Montador Academic iPad',()=>{
  });
 });
 
-test.describe('Sumário direto 7.3.7',()=>{
+test.describe('Sumário direto 7.3.8',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  test('opens directly without registration, creates chapter and subtitle, and persists',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));let prompts=0;page.on('dialog',d=>{prompts++;d.dismiss()});
@@ -508,5 +508,94 @@ test.describe('Sumário direto 7.3.7',()=>{
   await page.getByRole('button',{name:'Montar sumário',exact:true}).click();await page.locator('#logos737-start').click();
   await expect(page.locator('#logos736-builder')).toBeVisible();
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('logos-library-v2')).docs.some(d=>d.html.includes('Documento anterior que deve ser preservado.')))).toBe(true);
+ });
+});
+
+test.describe('Logos 7.3.8 file center',()=>{
+ test.use({...desktopSafari,viewport:{width:1440,height:900}});
+ const dialog=page=>page.locator('#logos738-files');
+ const row=(page,name)=>page.locator('#entries .logos738-row').filter({has:page.getByRole('button',{name,exact:true})});
+ const quick=(page,key)=>page.locator('#logos738-quick-'+key).click();
+ test('save destination, folder browsing, rename, move, duplicate and trash restoration persist',async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);
+  await page.locator('#paper').fill('Texto original preservado.');
+  await quick(page,'save');await dialog(page).locator('#logos738-save-name').fill('Pesquisa Inicial');
+  await dialog(page).locator('#logos738-save-folder').selectOption('f1');
+  await dialog(page).getByRole('button',{name:'Salvar',exact:true}).click();
+  await expect(page.locator('#status')).toContainText('Trabalhos acadêmicos');
+  await quick(page,'library');await expect(row(page,'Pesquisa Inicial')).toBeVisible();
+  await page.getByRole('button',{name:'Nova pasta',exact:true}).click();await dialog(page).locator('#logos738-folder-name').fill('Dissertação');await dialog(page).getByRole('button',{name:'Criar pasta',exact:true}).click();
+  await row(page,'📁 Dissertação').getByRole('button',{name:'Abrir pasta',exact:true}).click();
+  await expect(page.locator('#pathLabel')).toContainText('Dissertação');
+  await expect(page.locator('#logos738-location')).toContainText('Trabalhos acadêmicos');
+  await page.getByRole('button',{name:'Todos os documentos',exact:true}).click();
+  await row(page,'Pesquisa Inicial').getByRole('button',{name:'Mover',exact:true}).click();
+  await dialog(page).locator('#logos738-move-folder').selectOption({label:'Meus documentos › Trabalhos acadêmicos › Dissertação'});
+  await dialog(page).getByRole('button',{name:'Mover',exact:true}).click();
+  await row(page,'Pesquisa Inicial').getByRole('button',{name:'Renomear',exact:true}).click();
+  await dialog(page).locator('#logos738-doc-name').fill('Pesquisa Revisada');await dialog(page).getByRole('button',{name:'Salvar nome',exact:true}).click();
+  await row(page,'Pesquisa Revisada').getByRole('button',{name:'Duplicar',exact:true}).click();
+  await row(page,'Pesquisa Revisada — cópia').getByRole('button',{name:'Lixeira',exact:true}).click();
+  await dialog(page).getByRole('button',{name:'Mover para lixeira',exact:true}).click();
+  await page.getByRole('button',{name:'Lixeira (1)',exact:true}).click();
+  await expect(page.locator('#entries')).toContainText('Pesquisa Revisada — cópia');await page.getByRole('button',{name:'Restaurar',exact:true}).click();
+  await page.getByRole('button',{name:'Todos os documentos',exact:true}).click();await row(page,'Pesquisa Revisada — cópia').getByRole('button',{name:'Abrir',exact:true}).click();
+  await expect(page.locator('#paper')).toHaveText('Texto original preservado.');await page.reload();await expect(page.locator('#name')).toHaveValue('Pesquisa Revisada — cópia');
+  const docs=await page.evaluate(()=>JSON.parse(localStorage.getItem('logos-library-v2')).docs);expect(docs.filter(d=>d.name.startsWith('Pesquisa Revisada'))).toHaveLength(2);expect(docs[0].folder).not.toBe('root');expect(errors).toEqual([]);
+ });
+ test('native editable export/import preserves hierarchy, page settings and book content',async({page},testInfo)=>{
+  await page.goto(url);await page.locator('#name').fill('Pesquisa: teste');
+  await page.evaluate(()=>{const p=document.querySelector('#paper');p.innerHTML='<h1 id="cap1">1 INTRODUÇÃO</h1><p><strong>Texto em negrito</strong></p><h2 id="sub1" data-logos-builder-kind="sub">1.1 Contexto</h2><div data-page-break="1"></div><p>Outra folha</p>';p.style.setProperty('--orientation','Paisagem');p.style.width='29.7cm';p.style.minHeight='21cm';p.style.setProperty('--logos-header','Meu%20cabe%C3%A7alho');syncPage();save()});
+  await quick(page,'export');await expect(dialog(page)).toContainText('Documento Logos (.logos.json)');
+  const pending=page.waitForEvent('download');await dialog(page).locator('#logos738-export-native').click();const download=await pending;
+  expect(download.suggestedFilename()).toBe('Pesquisa_ teste.logos.json');const path=testInfo.outputPath('roundtrip.logos.json');await download.saveAs(path);
+  const {readFileSync}=await import('node:fs');const data=JSON.parse(readFileSync(path,'utf8'));expect(data.format).toBe('logos-document');expect(data.html).toContain('data-logos-builder-kind');
+  await quick(page,'open');await expect(dialog(page).locator('#logos738-pick-file')).toBeVisible();
+  const choose=page.waitForEvent('filechooser');await dialog(page).locator('#logos738-pick-file').click();const picker=await choose;await picker.setFiles(path);
+  await expect(page.locator('#paper h2')).toHaveText('1.1 Contexto');await expect(page.locator('#paper strong')).toHaveText('Texto em negrito');await expect(page.locator('#paper [data-page-break]')).toHaveCount(1);
+  await expect(page.locator('#orientation')).toHaveValue('Paisagem');
+  expect(await page.evaluate(()=>layoutMeta().header)).toBe('Meu cabeçalho');
+  await page.reload();await expect(page.locator('#paper h2')).toHaveText('1.1 Contexto');
+ });
+ test('import TXT and formatted HTML; invalid native file leaves active document intact',async({page})=>{
+  await page.goto(url);await page.locator('#paper').fill('Primeiro documento');
+  await page.locator('#file').setInputFiles({name:'texto.txt',mimeType:'text/plain',buffer:Buffer.from('Primeira linha\nSegunda linha')});
+  await expect(page.locator('#paper p')).toHaveText(['Primeira linha','Segunda linha']);
+  await page.locator('#file').setInputFiles({name:'falso.logos.json',mimeType:'application/json',buffer:Buffer.from('{"format":"invalid"}')});
+  await expect(dialog(page)).toContainText('Arquivo Logos inválido');await dialog(page).getByRole('button',{name:'Fechar',exact:true}).click();
+  await expect(page.locator('#paper')).toContainText('Segunda linha');
+  await page.locator('#file').setInputFiles({name:'formatado.html',mimeType:'text/html',buffer:Buffer.from('<html><body><h1>Texto importado</h1><p><b>Negrito</b></p><script>alert("bad")</script></body></html>')});
+  await expect(page.locator('#paper h1')).toHaveText('Texto importado');await expect(page.locator('#paper b')).toHaveText('Negrito');await expect(page.locator('#paper script')).toHaveCount(0);
+ });
+ test('HTML/TXT downloads have expected content and PDF opens the print action',async({page},testInfo)=>{
+  await page.goto(url);await page.locator('#paper').evaluate(el=>{el.innerHTML='<h1>Título exportado</h1><p><strong>Conteúdo</strong></p>';el.dispatchEvent(new Event('input',{bubbles:true}))});
+  const {readFileSync}=await import('node:fs');
+  for(const [format,extension,expected] of [['html','html','<strong>Conteúdo</strong>'],['txt','txt','Conteúdo']]){
+   await quick(page,'export');const pending=page.waitForEvent('download');await dialog(page).locator('#logos738-export-'+format).click();const download=await pending;expect(download.suggestedFilename()).toMatch(new RegExp('\\.'+extension+'$'));const path=testInfo.outputPath('export.'+extension);await download.saveAs(path);expect(readFileSync(path,'utf8')).toContain(expected)
+  }
+  await page.evaluate(()=>{window.__printInvoked=false;window.print=()=>{window.__printInvoked=true}});await quick(page,'export');await dialog(page).locator('#logos738-export-pdf').click();expect(await page.evaluate(()=>window.__printInvoked)).toBe(true);
+ });
+ test('backup includes unsaved draft; imported backup makes copies instead of overwriting',async({page},testInfo)=>{
+  await page.goto(url);await page.locator('#name').fill('Rascunho sem arquivo');await page.locator('#paper').fill('Rascunho incluído no backup');
+  await quick(page,'export');const pending=page.waitForEvent('download');await dialog(page).locator('#logos738-export-backup').click();const download=await pending;expect(download.suggestedFilename()).toMatch(/^Logos-Backup-.*\.json$/);const path=testInfo.outputPath('backup.json');await download.saveAs(path);
+  const {readFileSync}=await import('node:fs');const data=JSON.parse(readFileSync(path,'utf8'));expect(data.draft.html).toContain('Rascunho incluído no backup');
+  await page.locator('#paper').fill('Documento atual não deve ser alterado');
+  await page.locator('#backupFile').setInputFiles(path);await expect(page.locator('#pathLabel')).toContainText('Backup importado');
+  await expect(page.locator('#entries')).toContainText('Rascunho sem arquivo');
+  await page.getByRole('button',{name:'Voltar ao editor',exact:true}).click();await expect(page.locator('#paper')).toHaveText('Documento atual não deve ser alterado');
+ });
+ test('failed folder creation rolls back and preserves open document',async({page})=>{
+  await page.goto(url);await page.locator('#paper').fill('Conteúdo protegido.');await quick(page,'library');await page.getByRole('button',{name:'Nova pasta',exact:true}).click();await dialog(page).locator('#logos738-folder-name').fill('Pasta impossível');
+  await page.evaluate(()=>{window.__origSet=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw Error('quota simulated')}});
+  await dialog(page).getByRole('button',{name:'Criar pasta',exact:true}).click();await expect(dialog(page).locator('.logos738-feedback')).toContainText('Não foi possível salvar');
+  await page.evaluate(()=>{Storage.prototype.setItem=window.__origSet});await dialog(page).getByRole('button',{name:'Cancelar',exact:true}).click();await expect(page.locator('#logos738-folders')).not.toContainText('Pasta impossível');await page.getByRole('button',{name:'Voltar ao editor',exact:true}).click();await expect(page.locator('#paper')).toHaveText('Conteúdo protegido.');
+ });
+});
+test.describe('Logos 7.2.41 library iPad',()=>{
+ test.use({...ipadPro,viewport:{width:834,height:1194}});
+ test('library and export dialog fit the viewport',async({page})=>{
+  await page.goto(url);await page.locator('#logos738-quick-library').click();await expect(page.getByRole('heading',{name:'Minhas pastas',exact:true})).toBeVisible();
+  const fits=await page.locator('#library').evaluate(el=>el.scrollWidth<=el.clientWidth+1);expect(fits).toBe(true);
+  await page.getByRole('button',{name:'Voltar ao editor',exact:true}).click();await page.locator('#logos738-quick-export').click();const b=await page.locator('#logos738-files').boundingBox();expect(b.x).toBeGreaterThanOrEqual(0);expect(b.x+b.width).toBeLessThanOrEqual(835)
  });
 });
