@@ -546,10 +546,11 @@ test('quick find and replace opens without switching workspaces',async({page})=>
  await expect(page.getByRole('button',{name:'Logos Professional',exact:true})).toHaveAttribute('aria-pressed','true');
 });
 
-test('gold wordmark is unique and credit remains in footer',async({page})=>{
+test('dark blue wordmark is unique and credit remains fully visible in footer',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await expect(page.locator('#logos728-brand')).toHaveText('Logos Edition');
- await expect(page.locator('#logos728-brand')).toHaveCSS('color','rgb(228, 194, 124)');
+ await expect(page.locator('#logos714-credit .logos7247-brand')).toHaveText('Logos Edition');
+ await expect(page.locator('#logos714-credit')).toHaveCSS('background-color','rgb(11, 37, 71)');
  await expect(page.locator('body > header')).not.toContainText('Fúlvio Leite');
  await expect(page.locator('footer #logos714-credit')).toContainText(release.version);
 });
