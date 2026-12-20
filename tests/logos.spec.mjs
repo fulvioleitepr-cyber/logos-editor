@@ -686,3 +686,57 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  await page.reload();
  await expect(page.locator('#paper')).toContainText('Exposição bíblica');
 });
+
+test('iPad keeps the exact horizontal position after releasing a one-finger sheet drag',async({page})=>{
+ test.setTimeout(90000);
+ await page.goto('http://127.0.0.1:8765/index.html');
+ const paper=page.locator('#paper'),workspace=page.locator('main.workspace'),slider=page.locator('#zoom');
+ await paper.fill(Array.from({length:100},(_,i)=>'Parágrafo '+i+' com texto para verificar a edição e a posição da folha.').join('\n'));
+ const sample=()=>page.evaluate(()=>{
+  const work=document.querySelector('main.workspace'),r=work.getBoundingClientRect(),sheet=document.querySelector('#paper').getBoundingClientRect();
+  const bar=['header','#fontbar','#writing686','footer'].map(s=>{const a=document.querySelector(s).getBoundingClientRect();return [a.x,a.y,a.width,a.height].map(n=>Math.round(n*100)/100)});
+  return {x:work.scrollLeft,y:work.scrollTop,max:Math.max(0,work.scrollWidth-work.clientWidth),zoomed:work.classList.contains('logos712-zoomed'),root:[scrollX,document.documentElement.scrollLeft],sheetX:sheet.left,bar,viewport:[r.x,r.y,r.width,r.height],touch:getComputedStyle(work).touchAction};
+ });
+ async function finger(type,x,y=100){
+  return workspace.evaluate((w,{type,x,y})=>{
+   const r=w.getBoundingClientRect(),e=new Event(type,{bubbles:true,cancelable:true});
+   Object.defineProperty(e,'touches',{value:type==='touchend'||type==='touchcancel'?[]:[{identifier:91,clientX:r.left+x,clientY:r.top+y}]});
+   w.querySelector('#paper').dispatchEvent(e);return e.defaultPrevented;
+  },{type,x,y});
+ }
+ const waitFrames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ for(const viewport of [{width:834,height:1194},{width:1194,height:834}]){
+  await page.setViewportSize(viewport);
+  await waitFrames();
+  for(const value of [100,110,127,128,129,130,150,175,200]){
+   await slider.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},value);
+   await workspace.evaluate(w=>{w.scrollLeft=0;w.scrollTop=0});
+   await waitFrames();const before=await sample();
+   expect(before.touch).toBe('pan-y');
+   await finger('touchstart',320);
+   const prevented=await finger('touchmove',200);
+   await finger('touchend',200);
+   await waitFrames();
+   const after=await sample();const expected=before.zoomed&&before.max>1?Math.min(before.max,120):0;
+   expect(Math.abs(after.x-expected)).toBeLessThanOrEqual(1);
+   expect(after.bar).toEqual(before.bar);expect(after.viewport).toEqual(before.viewport);expect(after.root).toEqual([0,0]);
+   expect(after.y).toBe(before.y);
+   if(before.zoomed&&before.max>1){
+    expect(prevented).toBe(true);
+    // Emulate a delayed horizontal correction from the browser after finger release:
+    await workspace.evaluate(w=>{w.scrollLeft=0});await waitFrames();
+    const settled=await sample();expect(Math.abs(settled.x-expected)).toBeLessThanOrEqual(1);
+    // The next intentional drag must override the held position, not snap back.
+    await finger('touchstart',200);await finger('touchmove',260);await finger('touchend',260);
+    await waitFrames();
+    expect(Math.abs((await sample()).x-Math.max(0,expected-60))).toBeLessThanOrEqual(1);
+   }else expect(prevented).toBe(false);
+  }
+  // A predominantly vertical gesture remains native, with no horizontal capture.
+  await finger('touchstart',200,100);
+  expect(await finger('touchmove',203,170)).toBe(false);
+  expect(await finger('touchend',203,170)).toBe(false);
+ }
+ await expect(page.locator('#z')).toHaveText('200%');
+ await expect(paper).toContainText('Parágrafo 99');
+});
