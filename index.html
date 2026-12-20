@@ -175,10 +175,46 @@ if(mode==='pages'){
  for(const el of headings){const b=document.createElement('button');const page=Math.max(1,Math.min(count,Math.floor((logosPaperRect(el).top-rect.top)/height)+1));b.className='logos740-outline-item';b.style.setProperty('--heading-level',Math.min(4,Number(el.tagName[1]))-1);b.textContent=el.textContent.trim()+' · '+page;b.title=el.textContent.trim();b.onclick=()=>el.scrollIntoView({block:'start',behavior:'smooth'});side.append(b)}
 }side.scrollTop=scroll}
 let pending;function queue(){cancelAnimationFrame(pending);pending=requestAnimationFrame(refresh)}p.addEventListener('input',()=>{previewRevision740++;queue()});new MutationObserver(()=>{previewRevision740++;queue()}).observe(p,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','class','hidden','src']});p.addEventListener('load',()=>{previewRevision740++;queue()},true);document.fonts?.ready.then(()=>{previewRevision740++;queue()});workspace.addEventListener('scroll',queue,{passive:true});window.addEventListener('resize',queue);const oldSave=save;save=function(){const ok=oldSave();queue();return ok};const oldNew=newDoc;newDoc=function(){const before=currentId;const content=p.innerHTML;oldNew();if(currentId===null&&(before!==null||p.innerHTML!==content))defaults()};if(!logos727HadDraft&&(!p.innerText.trim()||(!currentId&&p.innerText.trim()==='Comece a escrever seu documento aqui.')))defaults();const syncFont=()=>{const a=getSelection();const el=a?.anchorNode?.nodeType===1?a.anchorNode:a?.anchorNode?.parentElement;const cs=getComputedStyle(el&&p.contains(el)?el:p);const family=cs.fontFamily.split(',')[0].replace(/["']/g,'').trim();if(Array.from($('fontFamily').options).some(o=>o.value===family))$('fontFamily').value=family;$('fontPt').value=Math.round(parseFloat(cs.fontSize)*.75)||12};document.addEventListener('selectionchange',syncFont);const oldSync=syncPage;syncPage=function(){oldSync();syncFont();queue()};syncFont();refresh()})();
-</script><script id="fixed685-script">(()=>{const w=document.querySelector('.workspace');const key='logos-view-zoom-v1';const clamp=v=>Math.max(50,Math.min(200,Math.round(Number(v)||100)));let saved;try{saved=localStorage.getItem(key)}catch{}let requestedZoom=saved!==null&&saved!==undefined?clamp(saved):null,busy=false;
-function fit(){if(busy||!w.clientWidth)return;busy=true;try{const available=Math.max(1,w.clientWidth-24),max=Math.max(1,Math.floor(available/(dimensions()[0]*cm)*100));const v=requestedZoom??Math.max(50,Math.min(100,max));zoom.min='50';zoom.max='200';w.classList.toggle('logos712-zoomed',v>max);zoom.value=String(v);if(Math.abs((parseFloat(p.style.zoom)||1)-v/100)>.0001)p.style.zoom=String(v/100);z.textContent=v+'%';drawRuler();for(const el of w.querySelectorAll('.layout66-preview'))el.style.width=logosPaperRect().width+'px';}finally{busy=false}}
+</script><script id="fixed685-script">(()=>{
+const w=document.querySelector('.workspace'),ipad=document.documentElement.classList.contains('logos-ipad');
+const key='logos-view-zoom-v1',clamp=v=>Math.max(50,Math.min(200,Math.round(Number(v)||100)));
+let saved;try{saved=localStorage.getItem(key)}catch{}let requestedZoom=saved!==null&&saved!==undefined?clamp(saved):null,busy=false,lastGeometry='',gesture=null,restoreFrame=0,revision=0;
+const scrollPosition=()=>({left:w.scrollLeft,top:w.scrollTop});
+function restoreScroll(origin){if(!origin)return;const x=Math.max(0,Math.min(origin.left,w.scrollWidth-w.clientWidth)),y=Math.max(0,Math.min(origin.top,w.scrollHeight-w.clientHeight));if(Math.abs(w.scrollLeft-x)>.5)w.scrollLeft=x;if(Math.abs(w.scrollTop-y)>.5)w.scrollTop=y}
+function fit(origin=null){
+ if(busy||!w.clientWidth)return;busy=true;
+ try{
+  // The border-box is unaffected by document overflow and scrollbar appearance.
+  const style=getComputedStyle(w),padding=(parseFloat(style.paddingLeft)||0)+(parseFloat(style.paddingRight)||0),borders=(parseFloat(style.borderLeftWidth)||0)+(parseFloat(style.borderRightWidth)||0);
+  const available=Math.max(1,w.getBoundingClientRect().width-padding-borders),baseWidth=dimensions()[0]*cm,max=Math.max(1,Math.floor(available/baseWidth*100+.0001));
+  const v=requestedZoom??Math.max(50,Math.min(100,max)),scale=v/100,overflow=v>max;
+  if(zoom.min!=='50')zoom.min='50';if(zoom.max!=='200')zoom.max='200';
+  if(w.classList.contains('logos712-zoomed')!==overflow)w.classList.toggle('logos712-zoomed',overflow);
+  if(zoom.value!==String(v))zoom.value=String(v);
+  if(Math.abs((parseFloat(p.style.zoom)||1)-scale)>.0001)p.style.zoom=String(scale);
+  if(z.textContent!==v+'%')z.textContent=v+'%';
+  const width=logosPaperRect().width,geometry=[width.toFixed(2),dimensions().join(','),margins().join(','),$('ruler').style.width].join('|');
+  if(geometry!==lastGeometry||Math.abs(parseFloat($('ruler').style.width)-width)>.5){drawRuler();lastGeometry=[width.toFixed(2),dimensions().join(','),margins().join(','),$('ruler').style.width].join('|')}
+  for(const el of w.querySelectorAll('.layout66-preview'))if(el.style.width!==width+'px')el.style.width=width+'px';
+  if(ipad&&origin){restoreScroll(origin);const seq=++revision;cancelAnimationFrame(restoreFrame);restoreFrame=requestAnimationFrame(()=>{if(seq===revision&&gesture)restoreScroll(origin)})}
+ }finally{busy=false}
+}
 function remember(){try{localStorage.setItem(key,String(requestedZoom))}catch{}}
-const old=zoom.oninput;zoom.oninput=()=>{requestedZoom=clamp(zoom.value);remember();old();fit();save()};const sync=syncPage;syncPage=function(){sync();fit()};const apply=applyPage;applyPage=function(){apply();fit()};$('applyPage').onclick=applyPage;new ResizeObserver(fit).observe(w);window.addEventListener('orientationchange',fit);$('fitPage').onclick=()=>{requestedZoom=null;try{localStorage.removeItem(key)}catch{}fit();save()};fit();
+const old=zoom.oninput;zoom.oninput=()=>{
+ requestedZoom=clamp(zoom.value);remember();
+ if(ipad){fit(gesture||scrollPosition())}else{old();fit();save()}
+};
+if(ipad){
+ // Native range gestures never scroll the footer or repeatedly re-save the full document.
+ const begin=()=>{gesture=scrollPosition()},end=()=>{if(!gesture)return;const origin=gesture;restoreScroll(origin);gesture=null;save()};
+ zoom.addEventListener('pointerdown',begin,{passive:true});zoom.addEventListener('touchstart',()=>{if(!gesture)begin()},{passive:true});
+ window.addEventListener('pointerup',end,{passive:true});window.addEventListener('pointercancel',end,{passive:true});
+ zoom.addEventListener('touchend',end,{passive:true});zoom.addEventListener('touchcancel',end,{passive:true});
+ zoom.addEventListener('change',()=>{if(!gesture)save()});
+}
+const sync=syncPage;syncPage=function(){sync();fit()};const apply=applyPage;applyPage=function(){apply();fit()};$('applyPage').onclick=applyPage;
+new ResizeObserver(()=>fit(gesture)).observe(w);window.addEventListener('orientationchange',()=>fit(gesture));
+$('fitPage').onclick=()=>{requestedZoom=null;try{localStorage.removeItem(key)}catch{}fit(scrollPosition());save()};fit();
 })();</script>
 <style id="writing686-style">@media screen{#writing686{display:flex;flex:none;flex-wrap:wrap;align-items:center;gap:4px 7px;padding:4px 8px;background:#fff;border-bottom:1px solid #ccd5e5}#writing686 button,#writing686 select{min-height:36px;padding:4px 8px;font-size:13px!important}#writing686 label{display:flex;align-items:center;gap:4px;font-size:13px}body.focus-mode #writing686{display:flex!important}body:not(.focus-mode) #fontbar{display:flex!important}}@media print{#writing686{display:none!important}}</style><script id="writing686-script">(()=>{const bar=document.createElement('div');bar.id='writing686';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Formatação de escrita');document.getElementById('fontbar').after(bar);preserveToolbarSelection(bar);function button(label,title,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.title=title;b.setAttribute('aria-label',title);b.onmousedown=e=>e.preventDefault();b.onclick=fn;bar.append(b)}function select(label,values,fn){const l=document.createElement('label');l.textContent=label+' ';const x=document.createElement('select');x.setAttribute('aria-label',label);values.forEach(([v,t])=>x.add(new Option(t,v)));x.onchange=()=>fn(x.value);l.append(x);bar.append(l);return x}const spacingBlocks742='p,li,h1,h2,h3,h4,h5,h6,blockquote,div';const spacingProtect742='[contenteditable="false"],[data-note],[data-logos-refs715],[data-logos-toc],[data-logos-source715],[data-page-break]';
 function spacingBlock742(node){const el=node?.nodeType===1?node:node?.parentElement;const block=el?.closest(spacingBlocks742);return block&&p.contains(block)?block:p}
@@ -218,7 +254,7 @@ body.nav683-open .workspace{margin-left:136px!important}
 const font=$('fontbar');const more=font.querySelector('[data-original-label="Mais"]');if(more){more.title='Mais: tachado, sobrescrito, subscrito e limpar formatação';more.setAttribute('aria-label',more.title)}
 const resetBusy=()=>{toolbarBusy=false};document.addEventListener('pointercancel',resetBusy,true);window.addEventListener('blur',resetBusy);
 const original=renderTools;renderTools=function(){original();if(currentMenu==='Academico')Array.from(t.querySelectorAll('button')).filter(b=>b.textContent==='Nota numerada').forEach(b=>b.remove());};renderTools();
-const footer=document.querySelector('footer');const state=document.createElement('span');state.id='logos714-credit';state.textContent='por Fúlvio Leite · 7.2.46 β';state.title='Logos 7.2.46 Beta · Fulvio Leite';state.style.cssText='font-size:10px;white-space:nowrap;color:#52627a';footer.append(state);
+const footer=document.querySelector('footer');const state=document.createElement('span');state.id='logos714-credit';state.textContent='por Fúlvio Leite · 7.2.47 β';state.title='Logos 7.2.47 Beta · Fulvio Leite';state.style.cssText='font-size:10px;white-space:nowrap;color:#52627a';footer.append(state);
 const notesButton=$('logos-note683');if(notesButton)notesButton.title='Inserir nota de rodapé (exportação Word nativa)';
 })();
 </script><style id="proof691-style">@media screen{
@@ -1046,7 +1082,7 @@ body.logos726-desktop.logos7211-reading main.workspace{margin-left:0!important;m
 body.logos726-desktop.logos7211-reading #logos7211-view{background:#e1e8f2!important}
 }@media print{#logos7211-view{display:none!important}}</style>
 <script id="logos7211-script">(()=>{const b=document.createElement('button');b.id='logos7211-view';b.type='button';b.textContent='Só documento';b.title='Recolher os dois painéis laterais sem alterar o documento';b.setAttribute('aria-pressed','false');document.querySelector('footer').insertBefore(b,$('focusMode'));b.onclick=()=>{const on=document.body.classList.toggle('logos7211-reading');b.textContent=on?'Mostrar painéis':'Só documento';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'))};})();</script>
-<script id="logos7212-update">(()=>{const b=$('update703');b.title='Buscar atualização do Logos';b.onclick=async()=>{if(!save()){alert('Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();}catch{}const url=new URL('./index.html',location.href);url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};})();</script><script id="logos7213-release">(()=>{const mac=document.documentElement.classList.contains('logos-mac73'),version=mac?'7.3.12':'7.2.46',b=$('update703');let available=null,checking=false;const supports='serviceWorker' in navigator&&isSecureContext;const registration=supports?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);b.textContent='↻ Atualizar';b.title='Verificar versão disponível';b.setAttribute('aria-label','Atualizar Logos');async function check(){if(checking||!navigator.onLine)return;checking=true;try{const u=new URL('./release.json',location.href);u.searchParams.set('t',Date.now());const response=await fetch(u,{cache:'no-store'});if(!response.ok)return;const release=await response.json();const a=String((mac?release.macVersion:release.version)||'').split('.').map(Number),c=version.split('.').map(Number);if(a.length!==3||a.some(v=>!Number.isInteger(v)||v<0))return;const newer=a.findIndex((v,i)=>v!==c[i]);if(newer>=0&&a[newer]>c[newer]){available=mac?release.macVersion:release.version;b.textContent='↻ Atualizar '+available;b.title='Nova versão '+available+' disponível; salve e atualize';b.setAttribute('aria-label','Atualizar Logos para '+available);}}catch{}finally{checking=false}}b.onclick=async()=>{if(!save()){alert('Não foi possível salvar. Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{await Promise.race([(async()=>{const reg=await registration;if(reg)await reg.update();await check()})(),new Promise(resolve=>setTimeout(resolve,3000))])}catch{}const u=new URL('./index.html',location.href);if(document.documentElement.classList.contains('logos-ipad'))u.searchParams.set('edition','ipad');else if(mac&&new URLSearchParams(location.search).get('edition')==='mac')u.searchParams.set('edition','mac');u.searchParams.set('refresh',Date.now().toString());location.replace(u.href)};check();window.addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});})();</script><style id="logos7214-title">@media screen{
+<script id="logos7212-update">(()=>{const b=$('update703');b.title='Buscar atualização do Logos';b.onclick=async()=>{if(!save()){alert('Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();}catch{}const url=new URL('./index.html',location.href);url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};})();</script><script id="logos7213-release">(()=>{const mac=document.documentElement.classList.contains('logos-mac73'),version=mac?'7.3.13':'7.2.47',b=$('update703');let available=null,checking=false;const supports='serviceWorker' in navigator&&isSecureContext;const registration=supports?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);b.textContent='↻ Atualizar';b.title='Verificar versão disponível';b.setAttribute('aria-label','Atualizar Logos');async function check(){if(checking||!navigator.onLine)return;checking=true;try{const u=new URL('./release.json',location.href);u.searchParams.set('t',Date.now());const response=await fetch(u,{cache:'no-store'});if(!response.ok)return;const release=await response.json();const a=String((mac?release.macVersion:release.version)||'').split('.').map(Number),c=version.split('.').map(Number);if(a.length!==3||a.some(v=>!Number.isInteger(v)||v<0))return;const newer=a.findIndex((v,i)=>v!==c[i]);if(newer>=0&&a[newer]>c[newer]){available=mac?release.macVersion:release.version;b.textContent='↻ Atualizar '+available;b.title='Nova versão '+available+' disponível; salve e atualize';b.setAttribute('aria-label','Atualizar Logos para '+available);}}catch{}finally{checking=false}}b.onclick=async()=>{if(!save()){alert('Não foi possível salvar. Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{await Promise.race([(async()=>{const reg=await registration;if(reg)await reg.update();await check()})(),new Promise(resolve=>setTimeout(resolve,3000))])}catch{}const u=new URL('./index.html',location.href);if(document.documentElement.classList.contains('logos-ipad'))u.searchParams.set('edition','ipad');else if(mac&&new URLSearchParams(location.search).get('edition')==='mac')u.searchParams.set('edition','mac');u.searchParams.set('refresh',Date.now().toString());location.replace(u.href)};check();window.addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});})();</script><style id="logos7214-title">@media screen{
 body.logos726-desktop>header{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(150px,38%) minmax(0,1fr);align-items:center;column-gap:12px!important}
 body.logos726-desktop>header #logos728-brand{grid-column:1;justify-self:start}
 body.logos726-desktop>header #name{grid-column:2;justify-self:center;width:100%!important;min-width:0!important;max-width:100%!important;text-align:center!important;padding:3px 8px!important;border-radius:5px;background:transparent;color:white!important;text-overflow:ellipsis}
@@ -1210,8 +1246,8 @@ html.logos-ipad body #logos717-modes button{min-height:30px!important;padding:3p
   if(!document.documentElement.classList.contains('logos-mac73'))return;
   const workspace=document.querySelector('main.workspace'), footer=document.querySelector('footer');
   const brand=document.getElementById('logos714-credit');
-  document.title='Logos Edition — Mac 7.3.12';
-  if(brand){brand.textContent='Logos Edition · 7.3.12 Mac β · por Fúlvio Leite';brand.title='Logos Mac 7.3.12 beta — Por Fúlvio Leite'}
+  document.title='Logos Edition — Mac 7.3.13';
+  if(brand){brand.textContent='Logos Edition · 7.3.13 Mac β · por Fúlvio Leite';brand.title='Logos Mac 7.3.13 beta — Por Fúlvio Leite'}
   const pdfButton=document.querySelector('#quick [aria-label="Salvar em PDF"]');if(pdfButton)pdfButton.title='Salvar em PDF pela janela de impressão do macOS';
   const zoomControl=document.getElementById('zoom');
   zoomControl.setAttribute('aria-label','Zoom da folha (50 a 200 por cento)');
@@ -1606,12 +1642,56 @@ html.logos-ipad:not(.logos-mac73) body > footer #status{max-width:130px;text-ove
  if(!document.documentElement.matches('.logos-ipad:not(.logos-mac73)'))return;
  const header=document.querySelector('body > header'),update=$('update703'),credit=$('logos714-credit');
  header.prepend(update);
- document.title='Logos Edition — iPad 7.2.46';
- credit.textContent='Logos Edition · 7.2.46 iPad β · por Fúlvio Leite';credit.title='Logos iPad 7.2.46 Beta — Por Fúlvio Leite';
+ document.title='Logos Edition — iPad 7.2.47';
+ credit.textContent='Logos Edition · 7.2.47 iPad β · por Fúlvio Leite';credit.title='Logos iPad 7.2.47 Beta — Por Fúlvio Leite';
  const control=$('zoom'),workspace=document.querySelector('main.workspace');
  control.title='Zoom da folha; as barras permanecem fixas';control.setAttribute('aria-label','Zoom da folha (50 a 200 por cento)');
  const reset=document.createElement('button');reset.id='ipad7246-zoom-reset';reset.type='button';reset.textContent='100%';reset.title='Restaurar zoom da folha a 100%';reset.setAttribute('aria-label',reset.title);
  reset.onclick=()=>{control.value='100';control.dispatchEvent(new Event('input',{bubbles:true}));workspace.scrollLeft=0};
  $('zoomPlus').after(reset);
+ window.dispatchEvent(new Event('resize'));
+})();</script><style id="logos7247-footer-polish">@media screen{
+html:is(.logos-ipad,.logos-mac73) body > footer{display:grid!important;grid-template-columns:minmax(0,1fr) max-content max-content;align-items:center!important;gap:6px!important;overflow:hidden!important;position:relative!important;width:100%;max-width:100%;box-sizing:border-box;background:#1b4069!important;padding:1px 5px!important;color:#f0f5fc;white-space:nowrap}
+html.logos-mac73 body > footer{height:26px!important;min-height:26px!important;max-height:26px!important}
+html.logos-ipad body > footer{height:calc(34px + env(safe-area-inset-bottom,0px))!important;min-height:calc(34px + env(safe-area-inset-bottom,0px))!important;max-height:calc(34px + env(safe-area-inset-bottom,0px))!important;padding-bottom:calc(1px + env(safe-area-inset-bottom,0px))!important}
+html:is(.logos-ipad,.logos-mac73) body > footer .logos7247-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x}
+html:is(.logos-ipad,.logos-mac73) body > footer .logos7247-actions::-webkit-scrollbar{display:none}
+html:is(.logos-ipad,.logos-mac73) body > footer .logos7247-actions > *{flex:0 0 auto!important}
+html:is(.logos-ipad,.logos-mac73) body > footer .logos7247-actions #status{flex:0 1 auto!important;min-width:14px!important;max-width:100px!important;overflow:hidden;text-overflow:ellipsis;color:#e3edf9!important;white-space:nowrap}
+html:is(.logos-ipad,.logos-mac73) body > footer .logos7247-actions :is(#count,#logos-page683,#logos7210-pageinfo){font-size:10px!important;color:#e4edf9!important;white-space:nowrap}
+html:is(.logos-ipad,.logos-mac73) body > footer .logos7247-zoom{display:flex;align-items:center;justify-content:center;gap:3px;flex:none;min-width:0;white-space:nowrap;touch-action:none}
+html:is(.logos-ipad,.logos-mac73) body > footer .logos7247-zoom label{display:flex;align-items:center;gap:3px!important;flex:none!important;white-space:nowrap;font-size:10px!important}
+html:is(.logos-ipad,.logos-mac73) body > footer #z{display:inline-block!important;width:35px!important;min-width:35px!important;max-width:35px!important;text-align:right!important;font-size:11px!important;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+html:is(.logos-ipad,.logos-mac73) body > footer #zoom{width:80px!important;min-width:80px!important;max-width:80px!important;flex:none!important;margin:0!important;padding:0!important;touch-action:none!important;accent-color:#c1d9f4}
+html:is(.logos-ipad,.logos-mac73) body > footer button{border:1px solid #54759a!important;background:#244665!important;color:#fff!important;border-radius:5px!important;box-sizing:border-box;flex:none!important;white-space:nowrap;padding:1px 5px!important;font-size:10px!important;line-height:1!important;box-shadow:none!important}
+html.logos-mac73 body > footer button{height:22px!important;min-height:22px!important;max-height:22px!important}
+html.logos-ipad body > footer button{height:29px!important;min-height:29px!important;max-height:29px!important;min-width:27px!important}
+html.logos-ipad body > footer #zoom{width:76px!important;min-width:76px!important;max-width:76px!important;height:28px!important}
+html:is(.logos-ipad,.logos-mac73) body > footer #logos714-credit{display:grid!important;grid-template-rows:auto auto;align-content:center;justify-items:center;gap:0;line-height:1.02!important;min-width:max-content!important;width:max-content!important;max-width:none!important;min-height:0!important;overflow:visible!important;text-overflow:clip!important;flex:none!important;box-sizing:border-box;margin:0!important;padding:1px 7px!important;color:#fff!important;background:#0b2547!important;border:1px solid #42658a;border-radius:5px!important;white-space:nowrap}
+html:is(.logos-ipad,.logos-mac73) body > footer #logos714-credit .logos7247-brand{font:700 12px/1.03 system-ui!important;color:#f8fbff!important;white-space:nowrap;letter-spacing:.02em}
+html:is(.logos-ipad,.logos-mac73) body > footer #logos714-credit .logos7247-meta{font:500 9px/1.05 system-ui!important;color:#cddff5!important;white-space:nowrap}
+html.logos-ipad body > footer #logos714-credit .logos7247-brand{font-size:13px!important}
+html.logos-ipad body > footer #logos714-credit .logos7247-meta{font-size:9px!important}
+html.logos-ipad body > header #update703{background:#173d68!important;color:#fff!important;border-color:#7898bc!important}
+html.logos-ipad body main.workspace{overscroll-behavior:contain!important;overflow-anchor:none!important;scroll-behavior:auto!important}
+html.logos-ipad body main.workspace #paper{overflow-anchor:none!important}
+@media(max-width:700px){
+ html.logos-ipad body > footer{gap:3px!important;padding-inline:3px!important}
+ html.logos-ipad body > footer #zoom{width:62px!important;min-width:62px!important;max-width:62px!important}
+ html.logos-ipad body > footer .logos7247-zoom label{font-size:0!important}
+ html.logos-ipad body > footer #logos714-credit{padding-inline:4px!important}
+ html.logos-ipad body > footer .logos7247-zoom{gap:2px!important}
+}
+}</style><script id="logos7247-footer-runtime">(()=>{
+ const mac=document.documentElement.classList.contains('logos-mac73'),ipad=document.documentElement.classList.contains('logos-ipad');if(!mac&&!ipad)return;
+ const footer=document.querySelector('body > footer'),credit=$('logos714-credit'),slider=$('zoom'),label=slider.closest('label');
+ const action=document.createElement('div');action.className='logos7247-actions';action.setAttribute('role','group');action.setAttribute('aria-label','Controles e estado do documento');
+ const zoomGroup=document.createElement('div');zoomGroup.className='logos7247-zoom';zoomGroup.setAttribute('role','group');zoomGroup.setAttribute('aria-label','Zoom da folha');
+ const zoomParts=[label,$('zoomMinus'),$('zoomPlus'),$(mac?'mac73-zoom-reset':'ipad7246-zoom-reset')];
+ for(const el of [...footer.children])if(el!==credit&&!zoomParts.includes(el))action.append(el);
+ zoomGroup.append($('zoomMinus'),label,$('zoomPlus'),zoomParts[3]);footer.replaceChildren(action,zoomGroup,credit);
+ const brand=document.createElement('strong');brand.className='logos7247-brand';brand.textContent='Logos Edition';
+ const metadata=document.createElement('small');metadata.className='logos7247-meta';metadata.textContent=(mac?'7.3.13 Mac':'7.2.47 iPad')+' · Fúlvio Leite';
+ credit.replaceChildren(brand,metadata);credit.title=brand.textContent+' · '+metadata.textContent;credit.setAttribute('aria-label',credit.title);
  window.dispatchEvent(new Event('resize'));
 })();</script></body></html>
