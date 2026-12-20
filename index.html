@@ -457,7 +457,7 @@ body.nav683-open .workspace{margin-left:136px!important}
 const font=$('fontbar');const more=font.querySelector('[data-original-label="Mais"]');if(more){more.title='Mais: tachado, sobrescrito, subscrito e limpar formatação';more.setAttribute('aria-label',more.title)}
 const resetBusy=()=>{toolbarBusy=false};document.addEventListener('pointercancel',resetBusy,true);window.addEventListener('blur',resetBusy);
 const original=renderTools;renderTools=function(){original();if(currentMenu==='Academico')Array.from(t.querySelectorAll('button')).filter(b=>b.textContent==='Nota numerada').forEach(b=>b.remove());};renderTools();
-const footer=document.querySelector('footer');const state=document.createElement('span');state.id='logos714-credit';state.textContent='por Fúlvio Leite · 7.2.50 β';state.title='Logos 7.2.50 Beta · Fulvio Leite';state.style.cssText='font-size:10px;white-space:nowrap;color:#52627a';footer.append(state);
+const footer=document.querySelector('footer');const state=document.createElement('span');state.id='logos714-credit';state.textContent='por Fúlvio Leite · 7.2.51 β';state.title='Logos 7.2.51 Beta · Fulvio Leite';state.style.cssText='font-size:10px;white-space:nowrap;color:#52627a';footer.append(state);
 const notesButton=$('logos-note683');if(notesButton)notesButton.title='Inserir nota de rodapé (exportação Word nativa)';
 })();
 </script><style id="proof691-style">@media screen{
@@ -1285,7 +1285,7 @@ body.logos726-desktop.logos7211-reading main.workspace{margin-left:0!important;m
 body.logos726-desktop.logos7211-reading #logos7211-view{background:#e1e8f2!important}
 }@media print{#logos7211-view{display:none!important}}</style>
 <script id="logos7211-script">(()=>{const b=document.createElement('button');b.id='logos7211-view';b.type='button';b.textContent='Só documento';b.title='Recolher os dois painéis laterais sem alterar o documento';b.setAttribute('aria-pressed','false');document.querySelector('footer').insertBefore(b,$('focusMode'));b.onclick=()=>{const on=document.body.classList.toggle('logos7211-reading');b.textContent=on?'Mostrar painéis':'Só documento';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'))};})();</script>
-<script id="logos7212-update">(()=>{const b=$('update703');b.title='Buscar atualização do Logos';b.onclick=async()=>{if(!save()){alert('Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();}catch{}const url=new URL('./index.html',location.href);url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};})();</script><script id="logos7213-release">(()=>{const mac=document.documentElement.classList.contains('logos-mac73'),version=mac?'7.3.14':'7.2.50',b=$('update703');let available=null,checking=false;const supports='serviceWorker' in navigator&&isSecureContext;const registration=supports?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);b.textContent='↻ Atualizar';b.title='Verificar versão disponível';b.setAttribute('aria-label','Atualizar Logos');async function check(){if(checking||!navigator.onLine)return;checking=true;try{const u=new URL('./release.json',location.href);u.searchParams.set('t',Date.now());const response=await fetch(u,{cache:'no-store'});if(!response.ok)return;const release=await response.json();const a=String((mac?release.macVersion:release.version)||'').split('.').map(Number),c=version.split('.').map(Number);if(a.length!==3||a.some(v=>!Number.isInteger(v)||v<0))return;const newer=a.findIndex((v,i)=>v!==c[i]);if(newer>=0&&a[newer]>c[newer]){available=mac?release.macVersion:release.version;b.textContent='↻ Atualizar '+available;b.title='Nova versão '+available+' disponível; salve e atualize';b.setAttribute('aria-label','Atualizar Logos para '+available);}}catch{}finally{checking=false}}b.onclick=async()=>{if(!save()){alert('Não foi possível salvar. Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{await Promise.race([(async()=>{const reg=await registration;if(reg)await reg.update();await check()})(),new Promise(resolve=>setTimeout(resolve,3000))])}catch{}const u=new URL('./index.html',location.href);if(document.documentElement.classList.contains('logos-ipad'))u.searchParams.set('edition','ipad');else if(mac&&new URLSearchParams(location.search).get('edition')==='mac')u.searchParams.set('edition','mac');u.searchParams.set('refresh',Date.now().toString());location.replace(u.href)};check();window.addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});})();</script><style id="logos7214-title">@media screen{
+<script id="logos7212-update">(()=>{const b=$('update703');b.title='Buscar atualização do Logos';b.onclick=async()=>{if(!save()){alert('Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();}catch{}const url=new URL('./index.html',location.href);url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};})();</script><script id="logos7213-release">(()=>{const mac=document.documentElement.classList.contains('logos-mac73'),version=mac?'7.3.14':'7.2.51',b=$('update703');let available=null,checking=false;const supports='serviceWorker' in navigator&&isSecureContext;const registration=supports?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);b.textContent='↻ Atualizar';b.title='Verificar versão disponível';b.setAttribute('aria-label','Atualizar Logos');async function check(){if(checking||!navigator.onLine)return;checking=true;try{const u=new URL('./release.json',location.href);u.searchParams.set('t',Date.now());const response=await fetch(u,{cache:'no-store'});if(!response.ok)return;const release=await response.json();const a=String((mac?release.macVersion:release.version)||'').split('.').map(Number),c=version.split('.').map(Number);if(a.length!==3||a.some(v=>!Number.isInteger(v)||v<0))return;const newer=a.findIndex((v,i)=>v!==c[i]);if(newer>=0&&a[newer]>c[newer]){available=mac?release.macVersion:release.version;b.textContent='↻ Atualizar '+available;b.title='Nova versão '+available+' disponível; salve e atualize';b.setAttribute('aria-label','Atualizar Logos para '+available);}}catch{}finally{checking=false}}b.onclick=async()=>{if(!save()){alert('Não foi possível salvar. Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{await Promise.race([(async()=>{const reg=await registration;if(reg)await reg.update();await check()})(),new Promise(resolve=>setTimeout(resolve,3000))])}catch{}const u=new URL('./index.html',location.href);if(document.documentElement.classList.contains('logos-ipad'))u.searchParams.set('edition','ipad');else if(mac&&new URLSearchParams(location.search).get('edition')==='mac')u.searchParams.set('edition','mac');u.searchParams.set('refresh',Date.now().toString());location.replace(u.href)};check();window.addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});})();</script><style id="logos7214-title">@media screen{
 body.logos726-desktop>header{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(150px,38%) minmax(0,1fr);align-items:center;column-gap:12px!important}
 body.logos726-desktop>header #logos728-brand{grid-column:1;justify-self:start}
 body.logos726-desktop>header #name{grid-column:2;justify-self:center;width:100%!important;min-width:0!important;max-width:100%!important;text-align:center!important;padding:3px 8px!important;border-radius:5px;background:transparent;color:white!important;text-overflow:ellipsis}
@@ -1845,8 +1845,8 @@ html.logos-ipad:not(.logos-mac73) body > footer #status{max-width:130px;text-ove
  if(!document.documentElement.matches('.logos-ipad:not(.logos-mac73)'))return;
  const header=document.querySelector('body > header'),update=$('update703'),credit=$('logos714-credit');
  header.prepend(update);
- document.title='Logos Edition — iPad 7.2.50';
- credit.textContent='Logos Edition · 7.2.50 iPad β · por Fúlvio Leite';credit.title='Logos iPad 7.2.50 Beta — Por Fúlvio Leite';
+ document.title='Logos Edition — iPad 7.2.51';
+ credit.textContent='Logos Edition · 7.2.51 iPad β · por Fúlvio Leite';credit.title='Logos iPad 7.2.51 Beta — Por Fúlvio Leite';
  const control=$('zoom'),workspace=document.querySelector('main.workspace');
  control.title='Zoom da folha; as barras permanecem fixas';control.setAttribute('aria-label','Zoom da folha (50 a 200 por cento)');
  const reset=document.createElement('button');reset.id='ipad7246-zoom-reset';reset.type='button';reset.textContent='100%';reset.title='Restaurar zoom da folha a 100%';reset.setAttribute('aria-label',reset.title);
@@ -1894,7 +1894,7 @@ html.logos-ipad body main.workspace #paper{overflow-anchor:none!important}
  for(const el of [...footer.children])if(el!==credit&&!zoomParts.includes(el))action.append(el);
  zoomGroup.append($('zoomMinus'),label,$('zoomPlus'),zoomParts[3]);footer.replaceChildren(action,zoomGroup,credit);
  const brand=document.createElement('strong');brand.className='logos7247-brand';brand.textContent='Logos Edition';
- const metadata=document.createElement('small');metadata.className='logos7247-meta';metadata.textContent=(mac?'7.3.14 Mac':'7.2.50 iPad')+' · Fúlvio Leite';
+ const metadata=document.createElement('small');metadata.className='logos7247-meta';metadata.textContent=(mac?'7.3.14 Mac':'7.2.51 iPad')+' · Fúlvio Leite';
  credit.replaceChildren(brand,metadata);credit.title=brand.textContent+' · '+metadata.textContent;credit.setAttribute('aria-label',credit.title);
  window.dispatchEvent(new Event('resize'));
 })();</script><style id="ipad7248-viewport-lock">@media screen{
@@ -1915,6 +1915,7 @@ html.logos-ipad:not(.logos-mac73) body > footer .logos7247-actions{overflow-x:au
  // Handle single-finger horizontal drags in the document, but preserve native vertical scrolling,
  // tap-to-edit, long-press text selection, the ruler and the existing two-finger zoom.
  let pan=null,heldX=null,holdUntil=0,settleFrame=0;
+ const portrait=()=>innerWidth<innerHeight;
  const maxX=()=>Math.max(0,w.scrollWidth-w.clientWidth);
  const boundedX=x=>Math.min(maxX(),Math.max(0,x));
  const releaseHold=()=>{heldX=null;holdUntil=0;cancelAnimationFrame(settleFrame);settleFrame=0};
@@ -1924,8 +1925,8 @@ html.logos-ipad:not(.logos-mac73) body > footer .logos7247-actions{overflow-x:au
   settleFrame=requestAnimationFrame(()=>{settleFrame=0;restoreX()});
  }
  function beginPan(e){
-  releaseHold();
-  if(e.touches.length!==1||!w.classList.contains('logos712-zoomed')||maxX()<1||e.target.closest?.('#ruler,button,input,select,textarea')){pan=null;return}
+  if(!portrait())releaseHold();
+  if(e.touches.length!==1||!w.classList.contains('logos712-zoomed')||maxX()<1||e.target.closest?.('#ruler,button,input,select,textarea')){pan=null;releaseHold();return}
   const t=e.touches[0];
   pan={id:t.identifier,x:t.clientX,y:t.clientY,left:boundedX(w.scrollLeft),last:boundedX(w.scrollLeft),axis:null,started:performance.now()};
  }
@@ -1938,8 +1939,9 @@ html.logos-ipad:not(.logos-mac73) body > footer .logos7247-actions{overflow-x:au
    if(Math.max(Math.abs(dx),Math.abs(dy))<6)return;
    // A press held before moving is likely text selection. Don't intercept it.
    const selection=getSelection();
-   if((performance.now()-pan.started>350&&selection&&!selection.isCollapsed)||Math.abs(dx)<=Math.abs(dy)*1.15){pan.axis='vertical';return}
-   pan.axis='horizontal';
+   if(performance.now()-pan.started>350&&selection&&!selection.isCollapsed){pan.axis='selection';releaseHold();return}
+   if(Math.abs(dx)<=Math.abs(dy)*1.15){pan.axis='vertical';if(portrait()){heldX=pan.left;holdUntil=Infinity;restoreX()}return}
+   releaseHold();pan.axis='horizontal';
   }
   if(pan.axis!=='horizontal')return;
   if(e.cancelable)e.preventDefault();
@@ -1950,9 +1952,10 @@ html.logos-ipad:not(.logos-mac73) body > footer .logos7247-actions{overflow-x:au
  function finishPan(e){
   if(!pan)return;const last=pan;
   // If another finger remains, the pinch controller owns the gesture.
-  pan=null;if(e.touches?.length||last.axis!=='horizontal')return;
+  pan=null;if(e.touches?.length)return;
+  if(last.axis!=='horizontal'){if(last.axis===null||last.axis==='selection')releaseHold();return}
   if(e.type==='touchend'&&e.cancelable)e.preventDefault();
-  heldX=boundedX(last.last);holdUntil=performance.now()+500;
+  heldX=boundedX(last.last);holdUntil=portrait()?Infinity:performance.now()+500;
   restoreX();settle();
  }
  w.addEventListener('touchstart',beginPan,{passive:true});
@@ -1962,7 +1965,7 @@ html.logos-ipad:not(.logos-mac73) body > footer .logos7247-actions{overflow-x:au
  // The short settle window absorbs delayed WebKit horizontal scroll events after release.
  // Any new gesture, wheel, cursor interaction or zoom change immediately takes precedence.
  w.addEventListener('scroll',settle,{passive:true});
- window.addEventListener('pointerdown',releaseHold,{capture:true,passive:true});
+ window.addEventListener('pointerdown',e=>{if(!(portrait()&&e.pointerType==='touch'&&w.contains(e.target)))releaseHold()},{capture:true,passive:true});
  window.addEventListener('wheel',releaseHold,{capture:true,passive:true});
  window.addEventListener('keydown',releaseHold,{capture:true,passive:true});
  p.addEventListener('beforeinput',releaseHold,{passive:true});
@@ -1977,13 +1980,16 @@ html.logos-ipad:not(.logos-mac73) body > footer .logos7247-actions{overflow-x:au
    const width=dim(viewport?.width,innerWidth),height=dim(viewport?.height,innerHeight);
    const active=document.activeElement,editing=!!active&&(active.isContentEditable||active.matches('input:not([type=range]):not([type=button]):not([type=checkbox]):not([type=radio]),textarea'));
    // Use CSS viewport units for ordinary resize/orientation. VisualViewport can report the previous orientation for one frame.
-   const keyboard=!!(viewport&&editing&&innerHeight-height>100&&Math.abs(width-innerWidth)<3);
+   const keyboard=!!(viewport&&(editing||body.classList.contains('logos7251-keyboard'))&&innerHeight-height>100&&Math.abs(width-innerWidth)<3);
    // WebKit sometimes pans the layout viewport when a large contenteditable gains focus.
    // Keep the root stationary; don't fight the on-screen keyboard's intentional viewport adjustment.
    if(!keyboard&&(Math.abs(scrollX)>.5||Math.abs(scrollY)>.5||Math.abs(root.scrollTop)>.5||Math.abs(root.scrollLeft)>.5)){
     root.scrollLeft=0;root.scrollTop=0;window.scrollTo(0,0);
    }
-   const x=0,y=keyboard?Math.max(0,viewport?.offsetTop||0):0;
+   const x=keyboard?Math.max(0,viewport?.offsetLeft||0):0,y=keyboard?Math.max(0,viewport?.offsetTop||0):0;
+   body.classList.toggle('logos7251-keyboard',keyboard&&(body.classList.contains('logos7251-keyboard')||!!active&&(p===active||p.contains(active))));
+   if(!keyboard)body.classList.remove('logos7251-keyboard-expanded');
+   if(portrait())restoreX();
    const next=keyboard?[width,height,x,y].join('|'):'normal';
    if(next!==signature){
     signature=next;
@@ -1997,6 +2003,66 @@ html.logos-ipad:not(.logos-mac73) body > footer .logos7247-actions{overflow-x:au
  function schedule(){if(!frame)frame=requestAnimationFrame(sync)}
  window.addEventListener('resize',sync,{passive:true});window.addEventListener('orientationchange',sync,{passive:true});
  window.addEventListener('scroll',schedule,{passive:true});viewport?.addEventListener('resize',schedule,{passive:true});viewport?.addEventListener('scroll',schedule,{passive:true});
+ document.addEventListener('focusin',schedule,{passive:true});document.addEventListener('focusout',schedule,{passive:true});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
  sync();
+})();</script><style id="ipad7251-ribbon">@media screen{
+html.logos-ipad:not(.logos-mac73) body > header{grid-template-columns:minmax(0,1fr) minmax(0,calc(100% - 552px)) minmax(0,1fr);grid-template-rows:38px;height:38px!important;min-height:38px!important;max-height:38px!important;column-gap:4px!important;padding:0 5px!important}
+html.logos-ipad:not(.logos-mac73) body > header #quick{gap:1px!important;max-width:100%!important;overflow-x:auto!important;scrollbar-width:thin!important}
+html.logos-ipad:not(.logos-mac73) body > header #quick button{width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:2px!important}
+html.logos-ipad:not(.logos-mac73) body > header #name{height:32px!important;min-height:32px!important;font-size:13px!important}
+html.logos-ipad:not(.logos-mac73) body > header #update703{min-height:30px!important;height:30px!important;padding:2px 6px!important}
+html.logos-ipad:not(.logos-mac73) body > header #ipad7251-left{grid-row:1;grid-column:1;min-width:0;display:flex;align-items:center;gap:3px;justify-self:start;max-width:100%}
+html.logos-ipad:not(.logos-mac73) body > header #ipad7251-bars{display:none;height:30px;min-height:30px;min-width:32px;padding:2px 6px;font-size:11px;color:white;background:#173d68;border:1px solid #7898bc;border-radius:5px;white-space:nowrap}
+html.logos-ipad:not(.logos-mac73) body > footer #logos714-credit{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:1px 5px!important}
+html.logos-ipad:not(.logos-mac73) body #logos725-modedock{display:flex;flex-wrap:wrap!important;min-height:30px!important;justify-content:center!important;align-items:center;gap:2px 9px;overflow:hidden!important;padding:1px 4px!important}
+html.logos-ipad:not(.logos-mac73) body #logos725-modedock #logos717-modes{min-width:0!important;max-width:100%!important;flex:0 1 auto!important;gap:2px!important;padding:0!important;min-height:0!important;height:auto!important;flex-wrap:wrap!important;justify-content:center!important}
+html.logos-ipad:not(.logos-mac73) body #logos725-modedock #logos717-modes button{height:28px!important;min-height:28px!important;padding:2px 6px!important;font-size:11px!important}
+html.logos-ipad:not(.logos-mac73) body #logos725-page{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap!important;flex:0 0 auto!important;gap:3px!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0 2px!important;border:0!important;box-shadow:none!important;background:transparent!important}
+html.logos-ipad:not(.logos-mac73) body #logos725-page label{font-size:0!important;gap:0!important}
+html.logos-ipad:not(.logos-mac73) body #logos725-page label svg{width:15px;height:15px}
+html.logos-ipad:not(.logos-mac73) body #logos725-page :is(button,select){height:27px!important;min-height:27px!important;padding:2px 4px!important;font-size:11px!important;margin:0!important}
+html.logos-ipad:not(.logos-mac73) body #logos725-size{width:47px!important}
+html.logos-ipad:not(.logos-mac73) body #logos725-orientation{width:80px!important}
+html.logos-ipad:not(.logos-mac73) body #logos725-page button{min-width:0!important}
+html.logos-ipad:not(.logos-mac73) body > #tabs{flex-wrap:wrap!important;overflow:hidden!important;height:auto!important;max-height:none!important;justify-content:center!important;padding:0 3px!important;gap:0!important}
+html.logos-ipad:not(.logos-mac73) body > #tabs button{height:28px!important;min-height:28px!important;padding:2px 7px!important;font-size:11px!important}
+html.logos-ipad:not(.logos-mac73) body:not(.focus-mode) > #fontbar{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;height:auto!important;min-height:0!important;max-height:none!important;gap:2px!important;padding:2px 4px!important;align-content:center!important;justify-content:center!important}
+html.logos-ipad:not(.logos-mac73) body:not(.focus-mode) > #writing686{flex-wrap:wrap!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;gap:2px!important;padding:2px 4px!important;justify-content:center!important;align-content:center!important}
+html.logos-ipad:not(.logos-mac73) body :is(#fontbar,#writing686) button{min-height:30px!important;height:30px!important;min-width:28px!important;padding:2px 4px!important}
+html.logos-ipad:not(.logos-mac73) body #fontbar #logos7222-clipboard{position:static!important;order:0!important;gap:2px!important}
+html.logos-ipad:not(.logos-mac73) body #fontbar #logos7222-clipboard button{min-width:30px!important}
+html.logos-ipad:not(.logos-mac73) body #fontbar #logos727-case{width:31px!important;min-width:31px!important}
+html.logos-ipad:not(.logos-mac73) body #fontbar .logos740-color-split :is(#logos740-font-apply,#logos741-highlight-apply,#logos741-shading-apply){width:29px!important;min-width:29px!important}
+html.logos-ipad:not(.logos-mac73) body #fontbar .logos740-color-split :is(#logos7216-font,#logos7216-highlight,#logos7221-shading){width:18px!important;min-width:18px!important}
+html.logos-ipad:not(.logos-mac73) body #fontbar :is(#fontFamily,#logos712-size){height:30px!important;min-height:30px!important}
+html.logos-ipad:not(.logos-mac73) body #writing686 > *{max-width:100%;min-width:0}
+html.logos-ipad:not(.logos-mac73) body #writing686 #logos-page-actions694{flex-wrap:wrap!important;max-width:100%!important;min-width:0!important;gap:2px!important}
+html.logos-ipad:not(.logos-mac73) body #fontbar #logos727-tools{flex-wrap:wrap!important;max-width:100%!important;min-width:0!important;gap:2px!important}
+html.logos-ipad:not(.logos-mac73) body.logos7251-keyboard > header #ipad7251-bars{display:inline-flex;align-items:center}
+html.logos-ipad:not(.logos-mac73) body.logos7251-keyboard:not(.logos7251-keyboard-expanded) > :is(#logos725-modedock,#tabs,#writing686,#tools,#pageconfig){display:none!important}
+html.logos-ipad:not(.logos-mac73) body.logos7251-keyboard:not(.logos7251-keyboard-expanded):not(.focus-mode) > #fontbar{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;justify-content:flex-start!important;max-height:36px!important;min-height:34px!important;height:34px!important}
+html.logos-ipad:not(.logos-mac73) body.logos7251-keyboard:not(.logos7251-keyboard-expanded) #fontbar #logos727-tools{flex-wrap:nowrap!important;min-width:max-content!important}
+html.logos-ipad:not(.logos-mac73) body.logos7251-keyboard > footer{height:34px!important;min-height:34px!important;max-height:34px!important;padding-bottom:1px!important}
+@media(max-width:700px){
+ html.logos-ipad:not(.logos-mac73) body > header{grid-template-columns:minmax(0,1fr) minmax(0,38%) minmax(0,1fr);grid-template-rows:32px 34px;height:66px!important;min-height:66px!important;max-height:66px!important}
+ html.logos-ipad:not(.logos-mac73) body > header #quick{grid-row:2;grid-column:1/-1;justify-self:center;gap:4px!important}
+ html.logos-ipad:not(.logos-mac73) body.focus-mode > header{grid-template-rows:38px;height:38px!important;min-height:38px!important;max-height:38px!important}
+ html.logos-ipad:not(.logos-mac73) body.logos7251-keyboard:not(.logos7251-keyboard-expanded) > header{grid-template-rows:32px;height:32px!important;min-height:32px!important;max-height:32px!important}
+ html.logos-ipad:not(.logos-mac73) body.logos7251-keyboard:not(.logos7251-keyboard-expanded) > header #quick{display:none!important}
+ html.logos-ipad:not(.logos-mac73) body > header #ipad7251-bars{font-size:0!important}
+ html.logos-ipad:not(.logos-mac73) body > header #ipad7251-bars::before{content:"☰";font-size:17px}
+}
+}</style><script id="ipad7251-ribbon-runtime">(()=>{
+ if(!document.documentElement.matches('.logos-ipad:not(.logos-mac73)'))return;
+ const body=document.body,head=document.querySelector('body > header'),dock=$('logos725-modedock'),page=$('logos725-page'),font=$('fontbar');
+ const left=document.createElement('div');left.id='ipad7251-left';head.prepend(left);left.append($('update703'));
+ const toggle=document.createElement('button');toggle.type='button';toggle.id='ipad7251-bars';toggle.textContent='Barras';toggle.title='Mostrar ou recolher as barras durante a digitação';toggle.setAttribute('aria-label',toggle.title);toggle.setAttribute('aria-expanded','false');
+ left.append(toggle);toggle.addEventListener('pointerdown',e=>e.preventDefault());toggle.onclick=()=>{const expanded=body.classList.toggle('logos7251-keyboard-expanded');toggle.setAttribute('aria-expanded',String(expanded))};
+ new MutationObserver(()=>toggle.setAttribute('aria-expanded',String(body.classList.contains('logos7251-keyboard-expanded')))).observe(body,{attributes:true,attributeFilter:['class']});
+ if(dock&&page)dock.append(page);
+ // Aa belongs with the font controls rather than the revision group.
+ const casing=$('logos727-case'),size=$('logos712-size');
+ if(casing&&size){const anchor=size.closest('label')||size;anchor.after(casing)}
+ window.dispatchEvent(new Event('resize'));
 })();</script></body></html>

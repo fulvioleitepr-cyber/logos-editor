@@ -550,7 +550,7 @@ test('dark blue wordmark is unique and credit remains fully visible in footer',a
  await page.goto('http://127.0.0.1:8765/index.html');
  await expect(page.locator('#logos728-brand')).toHaveText('Logos Edition');
  await expect(page.locator('#logos714-credit .logos7247-brand')).toHaveText('Logos Edition');
- await expect(page.locator('#logos714-credit')).toHaveCSS('background-color','rgb(11, 37, 71)');
+ await expect(page.locator('#logos714-credit')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
  await expect(page.locator('body > header')).not.toContainText('Fúlvio Leite');
  await expect(page.locator('footer #logos714-credit')).toContainText(release.version);
 });
@@ -739,4 +739,63 @@ test('iPad keeps the exact horizontal position after releasing a one-finger shee
  }
  await expect(page.locator('#z')).toHaveText('200%');
  await expect(paper).toContainText('Parágrafo 99');
+});
+
+test('iPad portrait keeps deliberate horizontal position beyond native momentum and during vertical gestures',async({page})=>{
+ await page.setViewportSize({width:834,height:1194});await page.goto('http://127.0.0.1:8765/index.html');
+ const w=page.locator('main.workspace');
+ await page.locator('#zoom').evaluate(e=>{e.value=150;e.dispatchEvent(new Event('input',{bubbles:true}))});
+ const finger=(type,x,y)=>w.evaluate((work,{type,x,y})=>{const event=new Event(type,{bubbles:true,cancelable:true});Object.defineProperty(event,'touches',{value:type==='touchend'?[]:[{identifier:7,clientX:x,clientY:y}]});work.querySelector('#paper').dispatchEvent(event);return event.defaultPrevented},{type,x,y});
+ await finger('touchstart',400,300);expect(await finger('touchmove',250,300)).toBe(true);await finger('touchend',250,300);
+ const target=await w.evaluate(e=>e.scrollLeft);expect(target).toBeGreaterThan(100);
+ await page.waitForTimeout(950);
+ await w.evaluate(e=>{e.scrollLeft=0;e.dispatchEvent(new Event('scroll'))});
+ await expect.poll(()=>w.evaluate(e=>e.scrollLeft)).toBeCloseTo(target,0);
+ await finger('touchstart',250,300);expect(await finger('touchmove',251,420)).toBe(false);
+ await w.evaluate(e=>{e.scrollLeft=0;e.dispatchEvent(new Event('scroll'))});await finger('touchend',251,420);
+ await expect.poll(()=>w.evaluate(e=>e.scrollLeft)).toBeCloseTo(target,0);
+ // A deliberate tap or a keyboard edit releases the position lock.
+ await finger('touchstart',250,300);await finger('touchend',250,300);
+ await w.evaluate(e=>{e.scrollLeft=0;e.dispatchEvent(new Event('scroll'))});
+ await expect.poll(()=>w.evaluate(e=>e.scrollLeft)).toBe(0);
+});
+
+test('iPad responsive top bars keep all quick actions visible and page controls compact',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ for(const size of [{width:834,height:1194},{width:1194,height:834},{width:600,height:950}]){
+  await page.setViewportSize(size);
+  const m=await page.evaluate(()=>{
+   const box=e=>e.getBoundingClientRect(),q=document.querySelector('#quick'),h=box(document.querySelector('header')),n=box(document.querySelector('#name'));
+   const group=document.querySelector('#logos725-page'),font=document.querySelector('#fontbar'),caseButton=document.querySelector('#logos727-case');
+   return {quickFits:[...q.querySelectorAll('button')].filter(b=>b.getClientRects().length).every(b=>{const r=box(b),p=box(q);return r.left>=p.left-1&&r.right<=p.right+1&&r.top>=h.top-1&&r.bottom<=h.bottom+1}),titleDelta:Math.abs((n.left+n.right-h.left-h.right)/2),pageAbove:box(group).bottom<=box(font).top+1,pageHeight:box(group).height,caseNearFont:font.contains(caseButton)&&!caseButton.closest('#logos727-tools'),rootFits:document.documentElement.scrollWidth<=innerWidth+1};
+  });
+  expect(m.quickFits).toBe(true);expect(m.titleDelta).toBeLessThan(2);expect(m.pageAbove).toBe(true);expect(m.pageHeight).toBeLessThanOrEqual(31);expect(m.caseNearFont).toBe(true);expect(m.rootFits).toBe(true);
+ }
+ await page.locator('#logos725-orientation').selectOption('Paisagem');await expect(page.locator('#orientation')).toHaveValue('Paisagem');
+});
+
+test('iPad keyboard visual viewport leaves room to write and can reopen the secondary bars',async({page})=>{
+ await page.setViewportSize({width:1194,height:834});
+ await page.addInitScript(()=>{
+  const v=new EventTarget();Object.assign(v,{scale:1,offsetTop:0,offsetLeft:0,height:834,width:1194});
+  Object.defineProperty(window,'visualViewport',{configurable:true,value:v});
+  window.simulateLogosKeyboard=(height,left=0)=>{v.height=height;v.offsetLeft=left;v.dispatchEvent(new Event('resize'))};
+ });
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').fill('Texto de teste para o teclado');
+ await page.evaluate(()=>window.simulateLogosKeyboard(360));
+ await expect(page.locator('body')).toHaveClass(/logos7251-keyboard/);
+ await expect(page.locator('#ipad7251-bars')).toBeVisible();
+ await expect(page.locator('#logos725-modedock')).toBeHidden();
+ await expect(page.locator('#writing686')).toBeHidden();
+ expect((await page.locator('main.workspace').boundingBox()).height).toBeGreaterThan(190);
+ const toggle=page.locator('#ipad7251-bars');
+ await toggle.evaluate(b=>b.click());await expect(toggle).toHaveAttribute('aria-expanded','true');
+ await expect(page.locator('#writing686')).toBeVisible();await expect(page.locator('#logos725-page')).toBeVisible();
+ await toggle.evaluate(b=>b.click());await expect(page.locator('#writing686')).toBeHidden();
+ await page.evaluate(()=>window.simulateLogosKeyboard(360,12));
+ await expect.poll(()=>page.locator('body').evaluate(e=>e.style.getPropertyValue('--logos7248-left'))).toBe('12px');
+ await page.evaluate(()=>window.simulateLogosKeyboard(834));
+ await expect(page.locator('body')).not.toHaveClass(/logos7251-keyboard/);await expect(page.locator('#writing686')).toBeVisible();
+ await expect(page.locator('#paper')).toHaveText('Texto de teste para o teclado');
 });
