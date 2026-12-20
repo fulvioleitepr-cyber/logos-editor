@@ -9,7 +9,7 @@ test.describe('Mac 7.3 regression',()=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
     await expect(page.locator('html')).toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.3.10 Mac');
+    await expect(page.locator('#logos714-credit')).toContainText('7.3.11 Mac');
     const measure=()=>page.evaluate(()=>{
       const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
       const w=document.querySelector('main.workspace');
@@ -159,17 +159,17 @@ test.describe('iPad isolation',()=>{
   test('Mac preview cannot activate on touch iPad',async({page})=>{
     await page.goto(url+'?edition=mac');
     await expect(page.locator('html')).not.toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.2.43');
+    await expect(page.locator('#logos714-credit')).toContainText('7.2.44');
     await expect(page.locator('#mac73-zoom-reset')).toHaveCount(0);
   });
 });
 
-test.describe('iPad 7.2.43 qualification',()=>{
+test.describe('iPad 7.2.44 qualification',()=>{
  test.use({...ipadPro});
  test('document zoom keeps chrome and workspace fixed in both orientations',async({page})=>{
   await page.goto(url);
   await expect(page.locator('html')).toHaveClass(/logos-ipad/);
-  await expect(page.locator('#logos714-credit')).toContainText('7.2.43');
+  await expect(page.locator('#logos714-credit')).toContainText('7.2.44');
   const measure=()=>page.evaluate(()=>{const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};const w=document.querySelector('main.workspace');return {chrome:['header','#fontbar','#writing686','footer','main.workspace'].map(box),root:document.documentElement.scrollWidth,viewport:innerWidth,scroll:w.scrollWidth,client:w.clientWidth,ruler:box('#ruler')[2],paper:document.querySelector('#paper').offsetWidth}});
   for(const viewport of [{width:1194,height:834},{width:834,height:1194}]){
    await page.setViewportSize(viewport);
@@ -294,7 +294,7 @@ test.describe('Biblioteca de pesquisa — iPad',()=>{
  });
 });
 
-test.describe('Mac 7.3.10 compact chrome',()=>{
+test.describe('Mac 7.3.11 compact chrome',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  test('header and footer stay in a single 26 px row at desktop and compact window sizes',async({page})=>{
   await page.goto(url);
@@ -328,7 +328,7 @@ test.describe('Mac 7.3.10 compact chrome',()=>{
  });
 });
 
-test.describe('Academic 7.3.10 regression',()=>{
+test.describe('Academic 7.3.11 regression',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  const open=async page=>page.getByRole('button',{name:'Logos Academic',exact:true}).click();
  const cite=async page=>page.getByRole('button',{name:'Inserir citação autor-data',exact:true}).click();
@@ -389,7 +389,7 @@ test.describe('Academic 7.3.10 regression',()=>{
  });
 });
 
-test.describe('Montador inteligente Academic 7.3.10',()=>{
+test.describe('Montador inteligente Academic 7.3.11',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  async function openBuilder(page){
   await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
@@ -478,7 +478,7 @@ test.describe('Montador Academic iPad',()=>{
  });
 });
 
-test.describe('Sumário direto 7.3.10',()=>{
+test.describe('Sumário direto 7.3.11',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  test('opens directly without registration, creates chapter and subtitle, and persists',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));let prompts=0;page.on('dialog',d=>{prompts++;d.dismiss()});
@@ -511,7 +511,7 @@ test.describe('Sumário direto 7.3.10',()=>{
  });
 });
 
-test.describe('Logos 7.3.10 file center',()=>{
+test.describe('Logos 7.3.11 file center',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  const dialog=page=>page.locator('#logos738-files');
  const row=(page,name)=>page.locator('#entries .logos738-row').filter({has:page.getByRole('button',{name,exact:true})});
@@ -591,7 +591,7 @@ test.describe('Logos 7.3.10 file center',()=>{
   await page.evaluate(()=>{Storage.prototype.setItem=window.__origSet});await dialog(page).getByRole('button',{name:'Cancelar',exact:true}).click();await expect(page.locator('#logos738-folders')).not.toContainText('Pasta impossível');await page.getByRole('button',{name:'Voltar ao editor',exact:true}).click();await expect(page.locator('#paper')).toHaveText('Conteúdo protegido.');
  });
 });
-test.describe('Logos 7.2.43 library iPad',()=>{
+test.describe('Logos 7.2.44 library iPad',()=>{
  test.use({...ipadPro,viewport:{width:834,height:1194}});
  test('library and export dialog fit the viewport',async({page})=>{
   await page.goto(url);await page.locator('#logos738-quick-library').click();await expect(page.getByRole('heading',{name:'Minhas pastas',exact:true})).toBeVisible();
@@ -600,7 +600,7 @@ test.describe('Logos 7.2.43 library iPad',()=>{
  });
 });
 
-test.describe('Logos 7.3.10 save center and receipt',()=>{
+test.describe('Logos 7.3.11 save center and receipt',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  const menu=page=>page.locator('#logos738-files'),saveButton=page=>page.locator('#logos738-quick-save'),toast=page=>page.locator('#logos739-save-toast');
  async function firstSave(page){await page.locator('#paper').fill('Primeiro texto');await saveButton(page).click();await expect(menu(page).locator('#logos739-save-receipt')).toHaveAttribute('data-state','neutral');await expect(menu(page).getByRole('button',{name:'Salvar como',exact:true})).toBeVisible();await expect(menu(page).getByRole('button',{name:'Exportar',exact:true})).toBeVisible();await menu(page).locator('#logos738-save-name').fill('Documento original');await menu(page).locator('#logos738-save-folder').selectOption('f1');await menu(page).getByRole('button',{name:'Salvar',exact:true}).click();await expect(toast(page)).toBeVisible();await expect(toast(page)).toContainText('Documento salvo');await expect(saveButton(page)).toHaveAttribute('data-save-state','success')}
@@ -641,7 +641,7 @@ test.describe('iPad save center',()=>{
  });
 });
 
-test.describe('Logos 7.3.10 text previews and split font color',()=>{
+test.describe('Logos 7.3.11 text previews and split font color',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
  test('page thumbnails include plain text and continuations of long paragraphs, and refresh after changes',async({page})=>{
   await page.goto(url);
@@ -672,7 +672,7 @@ test.describe('Logos 7.3.10 text previews and split font color',()=>{
   await page.reload();await expect(quick).toHaveAttribute('data-color','#C00000');await expect(quick.locator('rect')).toHaveAttribute('fill','#C00000')
  });
 });
-test.describe('iPad 7.2.43 split font color',()=>{
+test.describe('iPad 7.2.44 split font color',()=>{
  test.use({...ipadPro,viewport:{width:834,height:1194}});
  test('palette arrow and apply button both work with touch-sized targets',async({page})=>{
   await page.goto(url);await page.locator('#paper').fill('Texto iPad');
@@ -681,5 +681,48 @@ test.describe('iPad 7.2.43 split font color',()=>{
   await arrow.click();await expect(palette).toBeVisible();await palette.locator('[data-color="#C00000"]').click();await expect(quick).toHaveAttribute('data-color','#C00000');
   await quick.click();await expect(palette).toBeHidden();expect((await quick.boundingBox()).width).toBeGreaterThanOrEqual(28);
   expect(await page.locator('#paper').evaluate(p=>[...p.querySelectorAll('*')].some(e=>getComputedStyle(e).color==='rgb(192, 0, 0)'))).toBe(true)
+ });
+});
+
+test.describe('Logos 7.3.11 color controls and typography',()=>{
+ test.use({...desktopSafari,viewport:{width:1440,height:900}});
+ async function select(p,i){await p.evaluate((p,i)=>{p.focus();const r=document.createRange();r.selectNodeContents(p.children[i]);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))},i)}
+ test('three split color controls are adjacent and retain independent colors; highlight repeats without opening palette',async({page})=>{
+  await page.goto(url);
+  const p=page.locator('#paper');await p.evaluate(p=>{p.innerHTML='<p>Primeiro texto</p><p>Segundo texto</p>';p.dispatchEvent(new Event('input',{bubbles:true}))});
+  const font=page.locator('#logos740-font-apply'),highlight=page.locator('#logos741-highlight-apply'),shade=page.locator('#logos741-shading-apply'),palette=page.locator('#logos7216-palette');
+  expect(await font.evaluate(b=>{const group=b.parentElement;return [group.nextElementSibling?.querySelector('button')?.id,group.nextElementSibling?.nextElementSibling?.querySelector('button')?.id]})).toEqual(['logos741-highlight-apply','logos741-shading-apply']);
+  await select(p,0);await page.locator('#logos7216-font').click();await palette.locator('[data-color="#C00000"]').click();
+  await select(p,0);await page.locator('#logos7216-highlight').click();await palette.locator('[data-color="#00FF00"]').click();await expect(highlight).toHaveAttribute('data-color','#00FF00');await expect(font).toHaveAttribute('data-color','#C00000');await expect(shade).toHaveAttribute('data-color','#FFF2CC');
+  await select(p,1);await highlight.click();await expect(palette).toBeHidden();
+  expect(await p.locator('p').evaluateAll(ps=>ps.map(p=>[p,...p.querySelectorAll('*')].some(e=>getComputedStyle(e).backgroundColor==='rgb(0, 255, 0)')))).toEqual([true,true]);
+  await page.reload();await expect(font).toHaveAttribute('data-color','#C00000');await expect(highlight).toHaveAttribute('data-color','#00FF00')
+ });
+ test('shading palette and repeated shading affect the current paragraph, remember color and clear independently',async({page})=>{
+  await page.goto(url);const p=page.locator('#paper');await p.evaluate(p=>{p.innerHTML='<p>Primeiro</p><p>Segundo</p><p>Terceiro</p>';p.dispatchEvent(new Event('input',{bubbles:true}))});
+  const shade=page.locator('#logos741-shading-apply'),dialog=page.locator('#logos7221-dialog');
+  await select(p,0);await page.locator('#logos7221-shading').click();await dialog.getByRole('button',{name:'#DDEBF7',exact:true}).click();await expect(shade).toHaveAttribute('data-color','#DDEBF7');
+  await select(p,1);await shade.click();await expect(dialog).toBeHidden();
+  expect(await p.locator('p').evaluateAll(ps=>ps.map(e=>e.style.backgroundColor))).toEqual(['rgb(221, 235, 247)','rgb(221, 235, 247)','']);
+  await page.reload();await expect(shade).toHaveAttribute('data-color','#DDEBF7');await select(p,0);await page.locator('#logos7221-shading').click();await dialog.getByRole('button',{name:'Sem cor',exact:true}).click();await expect(shade).toHaveAttribute('data-color','transparent');
+  await select(p,1);await shade.click();expect(await p.locator('p').evaluateAll(ps=>ps.map(e=>e.style.backgroundColor))).toEqual(['','','']);
+  await expect(page.locator('#logos741-highlight-apply')).toHaveAttribute('data-color','#FFFF00')
+ });
+ test('typing double hyphens inserts an em dash, pasting double hyphens does not rewrite the document',async({page})=>{
+  await page.goto(url);const p=page.locator('#paper');await p.fill('Texto');await p.press('End');await page.keyboard.type(' -- exemplo');
+  await expect(p).toHaveText('Texto — exemplo');
+  await page.keyboard.insertText(' -- literal');await expect(p).toHaveText('Texto — exemplo -- literal');
+  await page.reload();await expect(p).toHaveText('Texto — exemplo -- literal');
+ });
+});
+test.describe('iPad 7.2.44 split color controls',()=>{
+ test.use({...ipadPro,viewport:{width:834,height:1194}});
+ test('realce and shading arrow open palettes; controls stay within horizontal formatting toolbar',async({page})=>{
+  await page.goto(url);const p=page.locator('#paper');await p.evaluate(p=>{p.innerHTML='<p>Texto iPad</p>';p.focus();const r=document.createRange();r.selectNodeContents(p.firstElementChild);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))});
+  const h=page.locator('#logos741-highlight-apply'),s=page.locator('#logos741-shading-apply');
+  await page.locator('#logos7216-highlight').click();await page.locator('#logos7216-palette [data-color="#00FF00"]').click();await expect(h).toHaveAttribute('data-color','#00FF00');await h.click();await expect(page.locator('#logos7216-palette')).toBeHidden();
+  await p.evaluate(p=>{p.focus();const r=document.createRange();r.selectNodeContents(p.firstElementChild);getSelection().removeAllRanges();getSelection().addRange(r);document.dispatchEvent(new Event('selectionchange'))});
+  await page.locator('#logos7221-shading').click();await page.locator('#logos7221-dialog').getByRole('button',{name:'#DDEBF7',exact:true}).click();await expect(s).toHaveAttribute('data-color','#DDEBF7');await s.click();
+  expect(await p.locator('p').first().evaluate(e=>e.style.backgroundColor)).toBe('rgb(221, 235, 247)');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  });
 });
