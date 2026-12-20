@@ -171,7 +171,7 @@ body.nav683-open .workspace{margin-left:136px!important}
 const font=$('fontbar');const more=font.querySelector('[data-original-label="Mais"]');if(more){more.title='Mais: tachado, sobrescrito, subscrito e limpar formatação';more.setAttribute('aria-label',more.title)}
 const resetBusy=()=>{toolbarBusy=false};document.addEventListener('pointercancel',resetBusy,true);window.addEventListener('blur',resetBusy);
 const original=renderTools;renderTools=function(){original();if(currentMenu==='Academico')Array.from(t.querySelectorAll('button')).filter(b=>b.textContent==='Nota numerada').forEach(b=>b.remove());};renderTools();
-const footer=document.querySelector('footer');const state=document.createElement('span');state.id='logos714-credit';state.textContent='por Fúlvio Leite · 7.2.41 β';state.title='Logos 7.2.41 Beta · Fulvio Leite';state.style.cssText='font-size:10px;white-space:nowrap;color:#52627a';footer.append(state);
+const footer=document.querySelector('footer');const state=document.createElement('span');state.id='logos714-credit';state.textContent='por Fúlvio Leite · 7.2.42 β';state.title='Logos 7.2.42 Beta · Fulvio Leite';state.style.cssText='font-size:10px;white-space:nowrap;color:#52627a';footer.append(state);
 const notesButton=$('logos-note683');if(notesButton)notesButton.title='Inserir nota de rodapé (exportação Word nativa)';
 })();
 </script><style id="proof691-style">@media screen{
@@ -999,7 +999,7 @@ body.logos726-desktop.logos7211-reading main.workspace{margin-left:0!important;m
 body.logos726-desktop.logos7211-reading #logos7211-view{background:#e1e8f2!important}
 }@media print{#logos7211-view{display:none!important}}</style>
 <script id="logos7211-script">(()=>{const b=document.createElement('button');b.id='logos7211-view';b.type='button';b.textContent='Só documento';b.title='Recolher os dois painéis laterais sem alterar o documento';b.setAttribute('aria-pressed','false');document.querySelector('footer').insertBefore(b,$('focusMode'));b.onclick=()=>{const on=document.body.classList.toggle('logos7211-reading');b.textContent=on?'Mostrar painéis':'Só documento';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'))};})();</script>
-<script id="logos7212-update">(()=>{const b=$('update703');b.title='Buscar atualização do Logos';b.onclick=async()=>{if(!save()){alert('Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();}catch{}const url=new URL('./index.html',location.href);url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};})();</script><script id="logos7213-release">(()=>{const mac=document.documentElement.classList.contains('logos-mac73'),version=mac?'7.3.8':'7.2.41',b=$('update703');let available=null,checking=false;const supports='serviceWorker' in navigator&&isSecureContext;const registration=supports?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);b.textContent='↻ Atualizar';b.title='Verificar versão disponível';async function check(){if(checking||!navigator.onLine)return;checking=true;try{const u=new URL('./release.json',location.href);u.searchParams.set('t',Date.now());const response=await fetch(u,{cache:'no-store'});if(!response.ok)return;const release=await response.json();const a=String((mac?release.macVersion:release.version)||'').split('.').map(Number),c=version.split('.').map(Number);if(a.length!==3||a.some(v=>!Number.isInteger(v)||v<0))return;const newer=a.findIndex((v,i)=>v!==c[i]);if(newer>=0&&a[newer]>c[newer]){available=mac?release.macVersion:release.version;b.textContent='↻ Atualizar '+available;b.title='Nova versão disponível; salve e atualize';}}catch{}finally{checking=false}}b.onclick=async()=>{if(!save()){alert('Não foi possível salvar. Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await registration;if(reg)await reg.update();await check()}catch{}const u=new URL('./index.html',location.href);if(mac&&new URLSearchParams(location.search).get('edition')==='mac')u.searchParams.set('edition','mac');u.searchParams.set('refresh',Date.now().toString());location.replace(u.href)};check();window.addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});})();</script><style id="logos7214-title">@media screen{
+<script id="logos7212-update">(()=>{const b=$('update703');b.title='Buscar atualização do Logos';b.onclick=async()=>{if(!save()){alert('Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();}catch{}const url=new URL('./index.html',location.href);url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};})();</script><script id="logos7213-release">(()=>{const mac=document.documentElement.classList.contains('logos-mac73'),version=mac?'7.3.9':'7.2.42',b=$('update703');let available=null,checking=false;const supports='serviceWorker' in navigator&&isSecureContext;const registration=supports?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);b.textContent='↻ Atualizar';b.title='Verificar versão disponível';async function check(){if(checking||!navigator.onLine)return;checking=true;try{const u=new URL('./release.json',location.href);u.searchParams.set('t',Date.now());const response=await fetch(u,{cache:'no-store'});if(!response.ok)return;const release=await response.json();const a=String((mac?release.macVersion:release.version)||'').split('.').map(Number),c=version.split('.').map(Number);if(a.length!==3||a.some(v=>!Number.isInteger(v)||v<0))return;const newer=a.findIndex((v,i)=>v!==c[i]);if(newer>=0&&a[newer]>c[newer]){available=mac?release.macVersion:release.version;b.textContent='↻ Atualizar '+available;b.title='Nova versão disponível; salve e atualize';}}catch{}finally{checking=false}}b.onclick=async()=>{if(!save()){alert('Não foi possível salvar. Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await registration;if(reg)await reg.update();await check()}catch{}const u=new URL('./index.html',location.href);if(mac&&new URLSearchParams(location.search).get('edition')==='mac')u.searchParams.set('edition','mac');u.searchParams.set('refresh',Date.now().toString());location.replace(u.href)};check();window.addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});})();</script><style id="logos7214-title">@media screen{
 body.logos726-desktop>header{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(150px,38%) minmax(0,1fr);align-items:center;column-gap:12px!important}
 body.logos726-desktop>header #logos728-brand{grid-column:1;justify-self:start}
 body.logos726-desktop>header #name{grid-column:2;justify-self:center;width:100%!important;min-width:0!important;max-width:100%!important;text-align:center!important;padding:3px 8px!important;border-radius:5px;background:transparent;color:white!important;text-overflow:ellipsis}
@@ -1152,8 +1152,8 @@ html.logos-ipad body #logos717-modes button{min-height:30px!important;padding:3p
   if(!document.documentElement.classList.contains('logos-mac73'))return;
   const workspace=document.querySelector('main.workspace'), footer=document.querySelector('footer');
   const brand=document.getElementById('logos714-credit');
-  document.title='Logos Edition — Mac 7.3.8';
-  if(brand){brand.textContent='Logos Edition · 7.3.8 Mac β · por Fúlvio Leite';brand.title='Logos Mac 7.3.8 beta — Por Fúlvio Leite'}
+  document.title='Logos Edition — Mac 7.3.9';
+  if(brand){brand.textContent='Logos Edition · 7.3.9 Mac β · por Fúlvio Leite';brand.title='Logos Mac 7.3.9 beta — Por Fúlvio Leite'}
   const pdfButton=document.querySelector('#quick [aria-label="Salvar em PDF"]');if(pdfButton)pdfButton.title='Salvar em PDF pela janela de impressão do macOS';
   const zoomControl=document.getElementById('zoom');
   zoomControl.setAttribute('aria-label','Zoom da folha (50 a 200 por cento)');
@@ -1320,9 +1320,21 @@ html.logos-ipad:not(.logos-mac73) body #zoom{width:110px}
  const previousArchive=archiveCurrent;
  archiveCurrent=function(){const active=lib.docs.find(d=>d.id===currentId);if(!active&&currentId)currentId=null;currentFolder=validFolder(active?.folder||currentFolder);return previousArchive()};
  function tell(message,error=false){const el=$('logos738-library-message');if(el&&!library.hidden){el.textContent=message;el.dataset.error=String(error)}s.textContent=message;s.title=message}
+ const saveIcon739=$('logos738-quick-save'),saveToast739=make('div',undefined,'logos739-toast');saveToast739.id='logos739-save-toast';saveToast739.hidden=true;saveToast739.setAttribute('role','status');saveToast739.setAttribute('aria-live','polite');document.body.append(saveToast739);let saveToastTimer739=0;
+ const saveTime739=()=>new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ function resetSaveMark739(){delete saveIcon739.dataset.saveState;saveIcon739.title='Salvar, salvar como ou exportar · ⌘S para salvar rapidamente';saveToast739.hidden=true;clearTimeout(saveToastTimer739)}
+ p.addEventListener('input',resetSaveMark739);n.addEventListener('input',resetSaveMark739);
+ function receipt739(node,state,title,detail){node.replaceChildren();node.dataset.state=state;const glyph=make('span',state==='success'?'✓':state==='error'?'!':'•','logos739-receipt-icon');glyph.setAttribute('aria-hidden','true');const content=make('div');content.append(make('strong',title),make('small',detail));node.append(glyph,content)}
+ function saveReceipt739(ok,label='Documento salvo',notify=true){
+  const time=saveTime739(),detail=ok?folderPath(currentFolder)+' · '+time:'O documento continua aberto. Tente salvar novamente ou exporte uma cópia.';
+  saveIcon739.dataset.saveState=ok?'success':'error';saveIcon739.title=ok?label+' às '+time+' — '+folderPath(currentFolder):'Não foi possível salvar — exporte uma cópia';
+  if(notify){clearTimeout(saveToastTimer739);receipt739(saveToast739,ok?'success':'error',ok?label:'Não foi possível salvar',detail);saveToast739.hidden=false;saveToastTimer739=setTimeout(()=>{saveToast739.hidden=true},ok?5000:9000)}
+  return {ok,time,detail}
+ }
+ function saveNow739(notify=true){const ok=archiveCurrent();if(ok){if(!library.hidden)renderLibrary();tell('Salvo em '+folderPath(currentFolder))}else tell('Não foi possível salvar. Exporte uma cópia.',true);return saveReceipt739(ok,'Documento salvo',notify)}
  function changeLibrary(fn){const old=copy(lib),oldId=currentId,oldFolder=currentFolder;try{fn();if(persist())return true}catch{}lib=old;currentId=oldId;currentFolder=oldFolder;tell('Não foi possível salvar a alteração. Verifique o armazenamento ou exporte uma cópia.',true);return false}
  function storeBeforeSwitch(){return (!currentId&&blank())||archiveCurrent()}
- function setSheet(d,id,folder){currentId=id;currentFolder=validFolder(folder);n.value=nameOf(d);p.innerHTML=d.html||'<p><br></p>';p.setAttribute('style',d.style||'');range=null;const scale=Number(p.style.zoom)||1;zoom.value=String(Math.round(scale*100));z.textContent=zoom.value+'%';syncPage()}
+ function setSheet(d,id,folder){resetSaveMark739();currentId=id;currentFolder=validFolder(folder);n.value=nameOf(d);p.innerHTML=d.html||'<p><br></p>';p.setAttribute('style',d.style||'');range=null;const scale=Number(p.style.zoom)||1;zoom.value=String(Math.round(scale*100));z.textContent=zoom.value+'%';syncPage()}
  const initialStyle='font-family:Times New Roman,serif;font-size:12pt;line-height:1.5;width:21cm;min-height:29.7cm;padding:3cm 2cm 2cm 3cm;--page-size:A4;--orientation:Retrato;--logos-numbers:1;--logos-guides:1;';
  function switchSheet(d,id,folder,saveCopy=false){
   if(!storeBeforeSwitch()){tell('Não foi possível guardar o documento aberto. Exporte uma cópia antes de continuar.',true);return false}
@@ -1347,15 +1359,39 @@ html.logos-ipad:not(.logos-mac73) body #zoom{width:110px}
  function trashDoc(id){const d=lib.docs.find(x=>x.id===id);if(!d)return;confirmAction('Mover para a lixeira?',nameOf(d)+' poderá ser restaurado depois.','Mover para lixeira',()=>{if(id===currentId&&!archiveCurrent())return false;const active=id===currentId;if(!changeLibrary(()=>{(lib.trash||(lib.trash=[])).push({...d,deletedAt:stamp()});lib.docs=lib.docs.filter(x=>x.id!==id);if(active){currentId=null;currentFolder=validFolder(d.folder)}}))return false;if(active){setSheet({name:'Documento sem título',html:'<p><br></p>',style:initialStyle},null,currentFolder);save()}renderLibrary();tell('Documento enviado à lixeira.');return true})}
  function trashRestore(id){const d=(lib.trash||[]).find(x=>x.id===id);if(!d)return;if(changeLibrary(()=>{const item={...d,folder:validFolder(d.folder),updated:stamp()};delete item.deletedAt;if(lib.docs.some(x=>x.id===item.id))item.id=uid();lib.docs.push(item);lib.trash=lib.trash.filter(x=>x!==d)})){renderLibrary();tell('Documento restaurado.')}} 
  function newSheet(folder=browse){const input=textInput('Documento sem título'),select=folderSelect(folder);fields('Novo documento','O documento aberto será guardado antes de criar o próximo.',[['Nome','logos738-new-name',input],['Pasta','logos738-new-folder',select]],'Criar documento',msg=>{const name=input.value.trim();if(!name){msg.textContent='Informe um nome.';return false}if(!switchSheet({name,html:'<p><br></p>',style:initialStyle},null,select.value,true)){msg.textContent='Não foi possível criar. O documento anterior foi mantido.';return false}return true})}
- function savePrompt(asCopy=false){
+ function savePrompt(asCopy=false,center=false){
   const d=lib.docs.find(x=>x.id===currentId);
-  if(d&&!asCopy){if(archiveCurrent()){if(!library.hidden)renderLibrary();tell('Salvo em '+folderPath(currentFolder))}else tell('Não foi possível salvar. Exporte uma cópia.',true);return}
+  if(d&&!asCopy){saveNow739();return}
   const input=textInput(asCopy?nameOf(snap())+' — cópia':nameOf(snap())),select=folderSelect(d?.folder||(!library.hidden?browse:currentFolder));
-  fields(asCopy?'Salvar como cópia':'Salvar documento','Salva na biblioteca local do Logos. Para uma cópia fora do navegador, use Exportar.',[['Nome','logos738-save-name',input],['Pasta','logos738-save-folder',select]],asCopy?'Salvar cópia':'Salvar',msg=>{
+  const draftSafe=center&&!asCopy?save():null;
+  fields(asCopy?'Salvar como':'Salvar documento',asCopy?'Escolha o nome e a pasta da nova cópia. O original será preservado.':'Escolha nome e pasta para guardar o documento na biblioteca local do Logos.',[['Nome','logos738-save-name',input],['Pasta','logos738-save-folder',select]],asCopy?'Salvar cópia':'Salvar',msg=>{
    const name=input.value.trim();if(!name){msg.textContent='Informe um nome.';return false}
-   if(asCopy){const data=snap();data.name=name;if(!switchSheet(data,null,select.value,true)){msg.textContent='Não foi possível salvar a cópia.';return false}return true}
-   const oldName=n.value,oldFolder=currentFolder;n.value=name;currentFolder=select.value;if(!archiveCurrent()){n.value=oldName;currentFolder=oldFolder;msg.textContent='Não foi possível salvar. Exporte uma cópia.';return false}if(!library.hidden)renderLibrary();tell('Salvo em '+folderPath(currentFolder));return true
-  })
+   if(asCopy){const data=snap();data.name=name;if(!switchSheet(data,null,select.value,true)){msg.textContent='Não foi possível salvar a cópia.';saveReceipt739(false);return false}saveReceipt739(true,'Cópia salva');return true}
+   const oldName=n.value,oldFolder=currentFolder;n.value=name;currentFolder=select.value;
+   if(!archiveCurrent()){n.value=oldName;currentFolder=oldFolder;msg.textContent='Não foi possível salvar. Exporte uma cópia.';saveReceipt739(false);return false}
+   if(!library.hidden)renderLibrary();tell('Salvo em '+folderPath(currentFolder));saveReceipt739(true);return true
+  });
+  if(center&&!asCopy){
+   const draft=make('div',undefined,'logos739-receipt');draft.id='logos739-save-receipt';
+   receipt739(draft,draftSafe?'neutral':'error',draftSafe?'Rascunho protegido neste dispositivo':'Não foi possível proteger o rascunho',draftSafe?'Escolha a pasta e clique em Salvar para arquivar o documento.':'Use Exportar para guardar uma cópia fora do navegador.');
+   const form=dialog.querySelector('form');form.before(draft);const bar=form.querySelector('.logos738-actions'),cancel=bar.lastElementChild;
+   bar.insertBefore(button('Salvar como',()=>savePrompt(true),'','logos739-save-as'),cancel);bar.insertBefore(button('Exportar',exportMenu,'','logos739-save-export'),cancel)
+  }
+ }
+ function saveCenter739(){
+  const d=lib.docs.find(x=>x.id===currentId);
+  if(!d){savePrompt(false,true);return}
+  const result=saveNow739(false);
+  modal('Salvar e exportar',nameOf(snap()));
+  const status=make('div',undefined,'logos739-receipt');status.id='logos739-save-receipt';
+  receipt739(status,result.ok?'success':'error',result.ok?'Documento salvo':'Não foi possível salvar',result.detail);
+  dialog.append(status);
+  const grid=make('div',undefined,'logos739-save-options');
+  function option(label,desc,icon,fn,id){const b=button('',fn,'logos739-save-option',id);b.setAttribute('aria-label',label);const labelIcon=make('span',icon,'logos739-option-icon');labelIcon.setAttribute('aria-hidden','true');const content=make('span');content.append(make('strong',label),make('small',desc));b.append(labelIcon,content,make('span','›','logos739-chevron'));return b}
+  grid.append(option('Salvar','Atualizar o documento na pasta atual.','✓',()=>{const saved=saveNow739();if(saved.ok)close();else receipt739(status,'error','Não foi possível salvar',saved.detail)},'logos739-save-now'),
+    option('Salvar como','Criar uma cópia com outro nome ou em outra pasta.','＋',()=>savePrompt(true),'logos739-save-as'),
+    option('Exportar','Gerar Word, PDF, Logos, HTML, TXT ou backup.','↗',exportMenu,'logos739-save-export'));
+  dialog.append(grid,button('Fechar',close))
  }
  // Library navigation remains independent of the active document.
  library.replaceChildren();library.setAttribute('aria-label','Minhas pastas');
@@ -1422,9 +1458,33 @@ html.logos-ipad:not(.logos-mac73) body #zoom{width:110px}
  backup=function(){const data=snap(),saved=save();const files=lib.docs.map(d=>({...d}));const snapshot={format:'logos-library',backupVersion:3,createdAt:stamp(),folders:copy(lib.folders),docs:files,trash:copy(lib.trash||[]),draft:data};download('json',JSON.stringify(snapshot,null,2),'application/json','Logos-Backup-'+stamp().slice(0,10));if(!saved)tell('Backup inclui o rascunho aberto mesmo sem salvamento local.')};
  $('backupFile').onchange=async function(){const f=this.files?.[0];this.value='';if(!f)return;try{const b=JSON.parse(await f.text());if(!Array.isArray(b.docs)||!Array.isArray(b.folders)||b.docs.some(d=>typeof d?.html!=='string'||typeof d?.name!=='string')||b.folders.some(x=>typeof x?.id!=='string'||typeof x?.name!=='string'))throw Error('Formato de biblioteca inválido.');const root=uid(),map=Object.create(null);map.root=root;const stagedFolders=[{id:root,name:'Backup importado — '+fmtDate(stamp()),parent:'root'}];for(const f of b.folders.filter(x=>x.id!=='root'))map[f.id]=uid();for(const f of b.folders.filter(x=>x.id!=='root'))stagedFolders.push({id:map[f.id],name:f.name,parent:map[f.parent]||root});const toCopy=d=>({id:uid(),folder:map[d.folder]||root,name:nameOf(d),html:cleanContent(d.html).body.innerHTML,style:cleanStyle(d.style)||initialStyle,updated:d.updated||stamp()});const docs=b.docs.map(toCopy);if(b.draft&&typeof b.draft.html==='string'&&!b.docs.some(d=>d.id===b.draft.id&&d.html===b.draft.html&&d.style===b.draft.style&&d.name===b.draft.name))docs.push(toCopy(b.draft));const trash=Array.isArray(b.trash)?b.trash.filter(d=>typeof d?.html==='string').map(d=>({...toCopy(d),deletedAt:d.deletedAt||stamp()})):[];if(!changeLibrary(()=>{lib.folders.push(...stagedFolders);lib.docs.push(...docs);(lib.trash||(lib.trash=[])).push(...trash)}))throw Error('Armazenamento insuficiente. Nenhum documento existente foi substituído.');browse=root;view='folders';search.value='';library.hidden=false;renderLibrary();tell(docs.length+' documento(s) importado(s) como cópias. Os originais foram preservados.')}catch(e){tell('Falha ao importar biblioteca: '+e.message,true);modal('Falha ao importar biblioteca',e.message);dialog.append(button('Fechar',close))}};
  newDoc=function(){newSheet(currentFolder)};saveFile=exportMenu;window.logosSaveDocument738=()=>savePrompt();
- $('logos738-quick-new').onclick=()=>newSheet(currentFolder);$('logos738-quick-library').onclick=()=>showLibrary();$('logos738-quick-open').onclick=openMenu;$('logos738-quick-save').onclick=()=>savePrompt();$('logos738-quick-export').onclick=exportMenu;
- $('logos738-quick-open').title='Abrir documento salvo ou importar arquivo';$('logos738-quick-save').title='Salvar na pasta do Logos';$('logos738-quick-export').title='Exportar Logos, Word, PDF, HTML ou texto';
- const oldFileMenu=menus.Arquivo;menus.Arquivo=function(){const before=new Set(t.querySelectorAll('button'));oldFileMenu();for(const b of t.querySelectorAll('button')){if(before.has(b))continue;const label=b.textContent.trim();if(label==='Abrir documento')b.onclick=openMenu;if(label==='Salvar na biblioteca')b.onclick=()=>savePrompt();if(label==='Exportar HTML')b.onclick=exportHtml}btn('Salvar como cópia',()=>savePrompt(true));btn('Exportar documento',exportMenu);btn('Minhas pastas',showLibrary)};
+ $('logos738-quick-new').onclick=()=>newSheet(currentFolder);$('logos738-quick-library').onclick=()=>showLibrary();$('logos738-quick-open').onclick=openMenu;$('logos738-quick-save').onclick=saveCenter739;$('logos738-quick-export').onclick=exportMenu;
+ $('logos738-quick-open').title='Abrir documento salvo ou importar arquivo';$('logos738-quick-save').title='Salvar, salvar como ou exportar · ⌘S para salvar rapidamente';$('logos738-quick-export').title='Exportar Logos, Word, PDF, HTML ou texto';
+ const oldFileMenu=menus.Arquivo;menus.Arquivo=function(){const before=new Set(t.querySelectorAll('button'));oldFileMenu();for(const b of t.querySelectorAll('button')){if(before.has(b))continue;const label=b.textContent.trim();if(label==='Abrir documento')b.onclick=openMenu;if(label==='Salvar na biblioteca')b.onclick=()=>savePrompt();if(label==='Exportar HTML')b.onclick=exportHtml}btn('Salvar como',()=>savePrompt(true));btn('Exportar documento',exportMenu);btn('Minhas pastas',showLibrary)};
  const recoveryBackup=$('recovery706-backup');if(recoveryBackup)recoveryBackup.onclick=()=>backup();
  renderTools();
-})();</script></body></html>
+})();</script><style id='logos739-save-style'>@media screen{
+#logos739-save-toast{position:fixed;z-index:200;right:clamp(10px,2vw,24px);bottom:48px;width:min(390px,calc(100vw - 20px));box-sizing:border-box;padding:11px 14px;pointer-events:none;box-shadow:0 8px 24px #102d542b;animation:logos739-toast-in .18s ease-out}
+#logos739-save-toast[hidden]{display:none}
+#logos739-save-toast,.logos739-receipt{display:flex;gap:10px;align-items:center;border:1px solid #acd8bc;border-radius:10px;background:#edf9f1;color:#164c2c}
+#logos739-save-toast[data-state=error],.logos739-receipt[data-state=error]{border-color:#e9b8b7;color:#942f2f;background:#fff3f2}
+.logos739-receipt[data-state=neutral]{border-color:#ced9e9;background:#f2f6fc;color:#1c476f}
+.logos739-receipt{margin:12px 0;padding:13px}
+.logos739-receipt-icon{display:grid;place-items:center;flex:none;width:29px;height:29px;border-radius:50%;font:700 17px system-ui;background:#2d8050;color:white}
+[data-state=error]>.logos739-receipt-icon{background:#b74343}[data-state=neutral]>.logos739-receipt-icon{background:#537ba3}
+#logos739-save-toast strong,.logos739-receipt strong{display:block;font:650 14px system-ui;margin-bottom:4px}
+#logos739-save-toast small,.logos739-receipt small{display:block;font:12px/1.4 system-ui;overflow-wrap:anywhere}
+#logos738-quick-save{position:relative!important;overflow:visible!important}
+#logos738-quick-save[data-save-state]::after{content:'✓';position:absolute;right:-2px;top:-2px;display:grid;place-items:center;width:12px;height:12px;box-sizing:border-box;border:1px solid #fff;border-radius:50%;background:#36a56b;color:#fff;font:700 9px/1 system-ui;pointer-events:none}
+#logos738-quick-save[data-save-state=error]::after{content:'!';background:#c44}
+#logos738-files .logos739-save-options{display:grid;gap:7px;margin:12px 0}
+#logos738-files .logos739-save-option{display:flex;gap:10px;align-items:center;text-align:left;min-height:60px;padding:9px 12px;background:#f8faff;border-color:#d4dfed}
+#logos738-files .logos739-save-option:hover{background:#e9f1fb;border-color:#9fb6d4}
+.logos739-save-option>span:nth-child(2){flex:1;min-width:0}
+.logos739-save-option strong{display:block;font-size:14px;margin-bottom:3px}
+.logos739-save-option small{display:block;font-size:12px;color:#536981;font-weight:400;overflow-wrap:anywhere}
+.logos739-option-icon{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:8px;background:#e6effa;color:#214c87;font:700 17px system-ui}
+.logos739-chevron{color:#7991b0;font-size:21px}
+@keyframes logos739-toast-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#logos739-save-toast{animation:none}}
+}@media print{#logos739-save-toast{display:none!important}}</style></body></html>
