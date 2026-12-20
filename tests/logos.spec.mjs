@@ -93,7 +93,7 @@ test('compact workspace panels and distraction-free focus',async({page})=>{
  await expect(page.locator('#logos-nav683')).toBeHidden();
  await expect(page.locator('#premium700')).toBeHidden();
  await expect.poll(()=>page.locator('.workspace').evaluate(e=>e.clientWidth)).toBeGreaterThan(before);
- await page.locator('#focusMode').click();
+ await page.locator('#ipad7257-bars').click();
  await expect(page.locator('#premium700')).toBeVisible();
  await page.locator('#p700-close').click();
  await expect(page.locator('#premium700')).toBeHidden();
@@ -786,31 +786,36 @@ test('iPad keyboard visual viewport leaves room to write and can reopen the seco
  await page.locator('#paper').fill('Texto de teste para o teclado');
  await page.evaluate(()=>window.simulateLogosKeyboard(360));
  await expect(page.locator('body')).toHaveClass(/logos7251-keyboard/);
- await expect(page.locator('#ipad7251-bars')).toBeVisible();
+ await expect(page.locator('#ipad7257-bars')).toBeVisible();
+ await expect(page.locator('body > header')).toBeHidden();
  await expect(page.locator('#logos725-modedock')).toBeHidden();
  await expect(page.locator('#writing686')).toBeHidden();
  await expect(page.locator('#fontbar')).toBeHidden();
  await expect(page.locator('#ruler')).toBeHidden();
  await expect(page.locator('body > footer')).toBeHidden();
  const space=await page.evaluate(()=>{
-  const work=document.querySelector('main.workspace'),ruler=document.querySelector('#ruler'),paper=document.querySelector('#paper'),sheet=document.querySelector('#ipad7256-writing-space').sheet;
+  const work=document.querySelector('main.workspace'),ruler=document.querySelector('#ruler'),paper=document.querySelector('#paper'),sheet=document.querySelector('#ipad7256-writing-space').sheet,maxSheet=document.querySelector('#ipad7257-max-space').sheet;
   const measure=()=>{const s=getComputedStyle(work),p=getComputedStyle(paper);return {usable:work.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom)-ruler.getBoundingClientRect().height,geometry:[p.width,p.paddingTop,p.paddingRight,p.paddingBottom,p.paddingLeft,p.zoom]}};
-  const compact=measure();
-  sheet.disabled=true;const previous=measure();sheet.disabled=false;
-  return {compact,previous,gain:(compact.usable-previous.usable)/previous.usable};
+  const maximum=measure();
+  maxSheet.disabled=true;const compact=measure();
+  sheet.disabled=true;const previous=measure();sheet.disabled=false;maxSheet.disabled=false;
+  return {maximum,compact,previous,gain:(maximum.usable-compact.usable)/compact.usable,totalGain:(maximum.usable-previous.usable)/previous.usable};
  });
  console.log('iPad writing space:',JSON.stringify(space));
- expect(space.gain).toBeGreaterThanOrEqual(.30);
+ expect(space.totalGain).toBeGreaterThanOrEqual(.30);
+ expect(space.gain).toBeGreaterThan(.07);
+ expect(space.maximum.usable).toBeGreaterThanOrEqual(356);
+ expect(space.maximum.geometry).toEqual(space.previous.geometry);
  expect(space.compact.geometry).toEqual(space.previous.geometry);
  const toggle=page.locator('#ipad7251-bars');
- await toggle.evaluate(b=>b.click());await expect(toggle).toHaveAttribute('aria-expanded','true');
+ await page.locator('#ipad7257-bars').tap();await expect(toggle).toBeVisible();await expect(toggle).toHaveAttribute('aria-expanded','true');
  await expect(page.locator('#writing686')).toBeVisible();await expect(page.locator('#logos725-page')).toBeVisible();
  await expect(page.locator('#fontbar')).toBeVisible();await expect(page.locator('#ruler')).toBeVisible();await expect(page.locator('body > footer')).toBeVisible();
- await toggle.evaluate(b=>b.click());await expect(page.locator('#writing686')).toBeHidden();
+ await toggle.evaluate(b=>b.click());await expect(page.locator('#writing686')).toBeHidden();await expect(page.locator('#ipad7257-bars')).toBeVisible();
  await page.evaluate(()=>window.simulateLogosKeyboard(360,12));
  await expect.poll(()=>page.locator('body').evaluate(e=>e.style.getPropertyValue('--logos7248-left'))).toBe('12px');
  await page.evaluate(()=>window.simulateLogosKeyboard(834));
- await expect(page.locator('body')).not.toHaveClass(/logos7251-keyboard/);await expect(page.locator('#writing686')).toBeVisible();
+ await expect(page.locator('body')).not.toHaveClass(/logos7251-keyboard/);await expect(page.locator('#writing686')).toBeVisible();await expect(page.locator('#ipad7257-bars')).toBeHidden();
  await expect(page.locator('#fontbar')).toBeVisible();await expect(page.locator('#ruler')).toBeVisible();await expect(page.locator('body > footer')).toBeVisible();
  await expect(page.locator('#paper')).toHaveText('Texto de teste para o teclado');
 });
@@ -842,4 +847,30 @@ test('iPad shows a gold underline below every mode and emphasizes the selected m
  await buttons.filter({hasText:'Acadêmico'}).click();
  const after=await measure();expect(after.filter(v=>v.selected)).toHaveLength(1);
  for(const [i,item] of after.entries()){expect(item.height).toBe(item.selected?'2px':'1px');expect(item.width).toBeCloseTo(before[i].width,1)}
+});
+
+test('iPad maximum writing area with keyboard closed preserves zoom, geometry, and restores every bar',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ await page.locator('#paper').fill('Área máxima sem teclado');
+ const measure=()=>page.evaluate(()=>{
+  const w=document.querySelector('main.workspace'),r=document.querySelector('#ruler'),p=document.querySelector('#paper'),s=getComputedStyle(w),g=getComputedStyle(p);
+  return {usable:w.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom)-r.getBoundingClientRect().height,viewport:document.body.clientHeight,geometry:[g.width,g.paddingTop,g.paddingRight,g.paddingBottom,g.paddingLeft,g.zoom],zoom:document.querySelector('#zoom').value};
+ });
+ for(const viewport of [{width:1194,height:834},{width:1024,height:768},{width:834,height:1194}]){
+  await page.setViewportSize(viewport);
+  await page.locator('#zoom').evaluate(e=>{e.value=150;e.dispatchEvent(new Event('input',{bubbles:true}))});
+  const normal=await measure();
+  await page.locator('#focusMode').tap();
+  await expect(page.locator('#ipad7257-bars')).toBeVisible();
+  for(const selector of ['body > header','body > footer','#fontbar','#writing686','#ruler']) await expect(page.locator(selector)).toBeHidden();
+  const max=await measure();console.log('iPad writing area without keyboard:',JSON.stringify({viewport,normal,max,gain:(max.usable-normal.usable)/normal.usable}));
+  expect(max.usable).toBeGreaterThanOrEqual(max.viewport-4);
+  expect(max.usable).toBeGreaterThan(normal.usable);
+  expect(max.geometry).toEqual(normal.geometry);
+  expect(max.zoom).toBe('150');
+  await page.locator('#ipad7257-bars').tap();
+  for(const selector of ['body > header','body > footer','#fontbar','#writing686','#ruler']) await expect(page.locator(selector)).toBeVisible();
+  await expect(page.locator('#ipad7257-bars')).toBeHidden();
+  await expect(page.locator('#paper')).toHaveText('Área máxima sem teclado');
+ }
 });
