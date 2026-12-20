@@ -9,7 +9,7 @@ test.describe('Mac 7.3 regression',()=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
     await expect(page.locator('html')).toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.3.2 Mac');
+    await expect(page.locator('#logos714-credit')).toContainText('7.3.3 Mac');
     const measure=()=>page.evaluate(()=>{
       const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
       const w=document.querySelector('main.workspace');
@@ -159,17 +159,17 @@ test.describe('iPad isolation',()=>{
   test('Mac preview cannot activate on touch iPad',async({page})=>{
     await page.goto(url+'?edition=mac');
     await expect(page.locator('html')).not.toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.2.36');
+    await expect(page.locator('#logos714-credit')).toContainText('7.2.37');
     await expect(page.locator('#mac73-zoom-reset')).toHaveCount(0);
   });
 });
 
-test.describe('iPad 7.2.36 qualification',()=>{
+test.describe('iPad 7.2.37 qualification',()=>{
  test.use({...ipadPro});
  test('document zoom keeps chrome and workspace fixed in both orientations',async({page})=>{
   await page.goto(url);
   await expect(page.locator('html')).toHaveClass(/logos-ipad/);
-  await expect(page.locator('#logos714-credit')).toContainText('7.2.36');
+  await expect(page.locator('#logos714-credit')).toContainText('7.2.37');
   const measure=()=>page.evaluate(()=>{const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};const w=document.querySelector('main.workspace');return {chrome:['header','#fontbar','#writing686','footer','main.workspace'].map(box),root:document.documentElement.scrollWidth,viewport:innerWidth,scroll:w.scrollWidth,client:w.clientWidth,ruler:box('#ruler')[2],paper:document.querySelector('#paper').offsetWidth}});
   for(const viewport of [{width:1194,height:834},{width:834,height:1194}]){
    await page.setViewportSize(viewport);
@@ -179,5 +179,116 @@ test.describe('iPad 7.2.36 qualification',()=>{
   }
   await page.locator('#fitPage').evaluate(e=>e.click());
   await expect(page.locator('main.workspace')).not.toHaveClass(/logos712-zoomed/);
+ });
+});
+
+test.describe('Biblioteca de pesquisa — Academic',()=>{
+ test.use({...desktopSafari,viewport:{width:1440,height:900}});
+ const source=(author,call,title,year='2024')=>({kind:'Livro',author,call,title,year,place:'Recife',publisher:'Editora de teste'});
+ const open=async page=>{await page.getByRole('button',{name:'Logos Academic',exact:true}).click();await page.getByRole('button',{name:'Biblioteca de pesquisa',exact:true}).click()};
+ const backup=sources=>({format:'logos-research-library',version:1,sources});
+ const importFile=async(page,data)=>page.locator('#logos733-import-file').setInputFiles({name:'fontes.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+ const register=async(page,v)=>{await page.getByRole('button',{name:'Cadastrar fonte ABNT',exact:true}).click();for(const [k,val] of Object.entries(v)){const field=page.locator('#a702-form [name='+k+']');if(k==='kind')await field.selectOption(val);else await field.fill(val);}await page.locator('#a702-apply').click()};
+ test('reuses registered sources in a genuinely new document, without modifying archived originals',async({page})=>{
+  await page.goto(url);
+  await page.locator('#paper').fill('Texto original preservado.');
+  await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
+  await register(page,source('SILVA, João','Silva','Filosofia da educação'));
+  await register(page,source('ALMEIDA, Ana','Almeida','Metodologia'));
+  await page.getByRole('button',{name:'Biblioteca de pesquisa',exact:true}).click();
+  const before=await page.locator('#paper').innerHTML();
+  await page.getByRole('button',{name:'Guardar fontes do documento',exact:true}).click();
+  await expect(page.locator('#logos733-message')).toContainText('2 fonte(s) guardada(s)');
+  await page.getByRole('button',{name:'Guardar fontes do documento',exact:true}).click();
+  await expect(page.locator('#logos733-message')).toContainText('2 já existente(s)');
+  expect(await page.locator('#paper').innerHTML()).toBe(before);
+  await page.getByRole('button',{name:'Fechar',exact:true}).click();
+  await page.getByRole('button',{name:'Assistente de trabalho acadêmico',exact:true}).click();
+  await page.locator('#a702-form [name=title]').fill('Nova pesquisa');
+  page.once('dialog',d=>d.accept());
+  await page.locator('#a702-apply').click();
+  await expect(page.locator('#paper')).toContainText('Nova pesquisa');
+  await expect(page.locator('#paper [data-logos-source715]')).toHaveCount(0);
+  await page.reload();await open(page);
+  await page.getByRole('searchbox',{name:'Buscar fontes da biblioteca'}).fill('filosofia da educacao');
+  await expect(page.locator('#logos733-sources .logos733-source')).toHaveCount(1);
+  await page.getByRole('button',{name:'Adicionar ao documento',exact:true}).click();
+  await expect(page.locator('#logos733-message')).toContainText('adicionada e salva');
+  await expect(page.getByRole('button',{name:'Já no documento',exact:true})).toBeDisabled();
+  await page.getByRole('searchbox',{name:'Buscar fontes da biblioteca'}).fill('');
+  await page.getByRole('button',{name:'Adicionar ao documento',exact:true}).click();
+  await expect(page.locator('#paper [data-logos-source715]').first()).toContainText('ALMEIDA');
+  await expect(page.locator('#paper [data-logos-source715]')).toHaveCount(2);
+  await page.getByRole('button',{name:'Fechar',exact:true}).click();
+  await page.locator('#paper').evaluate(p=>{const x=[...p.querySelectorAll('p')].find(e=>e.textContent.includes('Contextualize o tema'));const r=document.createRange();r.selectNodeContents(x);r.collapse(false);p.focus();getSelection().removeAllRanges();getSelection().addRange(r)});
+  await page.getByRole('button',{name:'Inserir citação autor-data',exact:true}).click();
+  await page.locator('#a702-form [name=text]').fill('Paráfrase de teste');
+  await page.locator('#a702-apply').click();
+  await expect(page.locator('#paper [data-logos-citation715]')).toHaveCount(1);
+  const linked=await page.locator('#paper').evaluate(p=>Array.from(p.querySelectorAll('[data-logos-source715]')).some(e=>JSON.parse(e.dataset.logosSource715).id===p.querySelector('[data-logos-citation715]').dataset.logosCitation715));
+  expect(linked).toBe(true);
+  await page.reload();
+  await expect(page.locator('#paper [data-logos-source715]')).toHaveCount(2);
+  await expect(page.locator('#paper [data-logos-citation715]')).toHaveCount(1);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('logos-library-v2')).docs.some(d=>d.html.includes('Texto original preservado.')))).toBe(true);
+ });
+ test('backup round trip, validation, collision protection and removal leave existing documents intact',async({page},testInfo)=>{
+  await page.goto(url);
+  await page.locator('#paper').fill('Texto de teste.');
+  const a=source('SILVA, João','Silva','Primeira obra'),b=source('SILVA, João','Silva','Segunda obra');
+  await open(page);await importFile(page,backup([a,b]));await expect(page.locator('#logos733-message')).toContainText('2 fonte(s) importada(s)');
+  await importFile(page,backup([a]));await expect(page.locator('#logos733-message')).toContainText('1 já existente(s)');
+  const old=await page.evaluate(()=>localStorage.getItem('logos-research-library-v1'));
+  await importFile(page,backup([source('SOUZA, Ana','Souza','Obra válida'),{title:'incompleta'}]));
+  await expect(page.locator('#logos733-message')).toContainText('Não foi possível concluir');
+  expect(await page.evaluate(()=>localStorage.getItem('logos-research-library-v1'))).toBe(old);
+  const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Exportar backup',exact:true}).click();const dl=await pending;
+  expect(dl.suggestedFilename()).toBe('Logos-Biblioteca-de-Pesquisa.json');
+  const file=testInfo.outputPath('fontes.json');await dl.saveAs(file);
+  const {readFileSync}=await import('node:fs');expect(JSON.parse(readFileSync(file,'utf8'))).toEqual(backup(JSON.parse(old)));
+  await page.getByRole('searchbox',{name:'Buscar fontes da biblioteca'}).fill('Primeira');
+  await page.getByRole('button',{name:'Adicionar ao documento',exact:true}).click();
+  await expect(page.locator('#paper [data-logos-source715]')).toHaveCount(1);
+  await page.getByRole('searchbox',{name:'Buscar fontes da biblioteca'}).fill('Segunda');
+  await page.getByRole('button',{name:'Adicionar ao documento',exact:true}).click();
+  await expect(page.locator('#logos733-message')).toContainText('Conflito de chamada autor-data');
+  await expect(page.locator('#paper [data-logos-source715]')).toHaveCount(1);
+  const before=await page.locator('#paper').innerHTML();
+  await page.getByRole('searchbox',{name:'Buscar fontes da biblioteca'}).fill('Primeira');
+  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Remover do acervo',exact:true}).click();
+  await expect(page.locator('#logos733-message')).toContainText('apenas da biblioteca');
+  expect(await page.locator('#paper').innerHTML()).toBe(before);
+  await page.reload();await open(page);
+  await expect(page.locator('#logos733-sources .logos733-source')).toHaveCount(1);
+  await page.locator('#logos733-import-file').setInputFiles(file);
+  await expect(page.locator('#logos733-message')).toContainText('1 fonte(s) importada(s)');
+  await expect(page.locator('#logos733-sources .logos733-source')).toHaveCount(2);
+  expect(await page.locator('#paper').innerHTML()).toBe(before);
+ });
+ test('existing reference section is reused, not a link in the table of contents',async({page})=>{
+  await page.goto(url);
+  await page.locator('#paper').evaluate(p=>{p.innerHTML='<div data-logos-toc="1"><p>SUMÁRIO</p><p><a href="#refs">REFERÊNCIAS</a></p></div><h1>INTRODUÇÃO</h1><p>Texto original.</p><p id="refs"><strong>REFERÊNCIAS</strong></p><p>ZEBRA, Z. Obra manual.</p><h1>APÊNDICE A</h1><p>Material preservado.</p>';p.dispatchEvent(new Event('input',{bubbles:true}))});
+  await open(page);await importFile(page,backup([source('ALMEIDA, Ana','Almeida','Obra nova')]));
+  await page.getByRole('button',{name:'Adicionar ao documento',exact:true}).click();
+  await expect(page.locator('#paper #refs + [data-logos-refs715] [data-logos-source715]')).toHaveCount(1);
+  await expect(page.locator('#paper [data-logos-toc] a')).toHaveText('REFERÊNCIAS');
+  await expect(page.locator('#paper > h1')).toHaveCount(2);
+  await expect(page.locator('#paper > p').last()).toHaveText('Material preservado.');
+ });
+});
+test.describe('Biblioteca de pesquisa — iPad',()=>{
+ test.use({...ipadPro});
+ test('library opens, searches and adds a source in portrait without viewport overflow',async({page})=>{
+  await page.setViewportSize({width:834,height:1194});await page.goto(url);
+  await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
+  await page.getByRole('button',{name:'Biblioteca de pesquisa',exact:true}).click();
+  await page.locator('#logos733-import-file').setInputFiles({name:'fontes.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'logos-research-library',version:1,sources:[{kind:'Livro',author:'LIMA, Ana',call:'Lima',title:'Pesquisa qualitativa',year:'2024'}]}))});
+  await expect(page.locator('#logos733-sources .logos733-source')).toHaveCount(1);
+  await page.getByRole('searchbox',{name:'Buscar fontes da biblioteca'}).fill('qualitativa');
+  await page.getByRole('button',{name:'Adicionar ao documento',exact:true}).click();
+  await expect(page.locator('#paper [data-logos-source715]')).toContainText('Pesquisa qualitativa');
+  const bounds=await page.locator('#academic702-dialog').boundingBox();expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(835);
+  await page.getByRole('button',{name:'Fechar',exact:true}).click();
+  await page.reload();await expect(page.locator('#paper [data-logos-source715]')).toHaveCount(1);
  });
 });
