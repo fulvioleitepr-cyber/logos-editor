@@ -614,3 +614,75 @@ test('six page number positions persist and configure print and preview',async({
 test.describe('Desktop persistent clipboard and tooltips',()=>{test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1,userAgent:devices['Desktop Safari'].userAgent});test('copy paste remain visible and tooltip appears',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');await expect(page.locator('#logos7222-copy')).toBeInViewport();await expect(page.locator('#logos7222-paste')).toBeInViewport();await page.locator('#logos7222-copy').hover();await expect(page.locator('#logos7223-tooltip')).toContainText('Copiar seleção');await expect(page.locator('#logos7223-tooltip')).toBeVisible();await page.locator('#fontbar').evaluate(e=>e.scrollLeft=e.scrollWidth);await expect(page.locator('#logos7222-copy')).toBeInViewport()})});
 test.describe('Desktop enhanced hover',()=>{test.use({viewport:{width:1440,height:900},isMobile:false,hasTouch:false,deviceScaleFactor:1,userAgent:devices['Desktop Safari'].userAgent});test('copy button highlights and magnifies icon without changing layout',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');const b=page.locator('#logos7222-copy');const before=await b.boundingBox();await b.hover();await expect(b).toHaveCSS('background-color','rgb(207, 221, 240)');await expect(b.locator('svg')).toHaveCSS('transform','matrix(1.22, 0, 0, 1.22, 0, 0)');expect((await b.boundingBox()).width).toBeCloseTo(before.width,0);await page.locator('#name').hover();await expect(b.locator('svg')).toHaveCSS('transform','none')})});
 test('distinct academic commands have visible labels and insert a persistent note',async({page})=>{await page.goto('http://127.0.0.1:8765/index.html');for(const [id,label] of [['logos-ipad-page-details','Cabeçalho e rodapé'],['logos-note683','Nota de rodapé acadêmica']]){const b=page.locator('#'+id);await expect(b).toHaveAttribute('aria-label',label);await expect(b.locator('.logos7225-label')).toBeVisible();await expect(b.locator('.logos7225-label')).toHaveText(label)}await page.locator('#paper').fill('Texto acadêmico');await page.locator('#paper').press('End');page.once('dialog',d=>d.accept('Nota acadêmica de teste'));await page.locator('#logos-note683').click();await expect(page.locator('#paper sup')).toHaveText('[1]');await expect(page.locator('#paper [data-note="1"]')).toContainText('Nota acadêmica de teste');await page.reload();await expect(page.locator('#paper [data-note="1"]')).toContainText('Nota acadêmica de teste');await page.locator('#proof691-open').click();await expect(page.locator('#proof691-pages .proof691-notes')).toContainText('Nota acadêmica de teste')});
+test('DOCX preserves native academic formatting, table dimensions, nested lists and page furniture',async({page},testInfo)=>{
+ test.setTimeout(90000);
+ await page.goto('http://127.0.0.1:8765/index.html');
+ const expected=await page.locator('#paper').evaluate(el=>{
+  el.innerHTML='<h1 style="font-size:18pt;text-align:center;margin:0 0 12pt">Exposição bíblica</h1><p style="font-size:12pt;line-height:1.5;text-align:justify;margin:0 0 6pt;text-indent:1.25cm;background-color:#fff2cc">Texto <strong>negrito</strong> X<sup>2</sup>.<sup>[1]</sup></p><p style="margin:0"><br></p><ol start="3" style="list-style-type:upper-roman"><li>Primeiro<ol style="list-style-type:lower-alpha"><li>Subitem</li></ol></li><li>Segundo</li></ol><table style="width:60%;margin:0 auto"><tr><td style="width:30%;padding:4pt;background:#d9ead3">Célula A</td><td style="width:70%;padding:4pt">Célula B</td></tr></table><figure data-logos-image="1" data-image-align="right"><img style="width:100px;height:50px"><figcaption>Legenda de imagem</figcaption></figure><div data-page-break="1"></div><p style="text-align:right">Página dois</p><p data-note="1">[1] Nota acadêmica</p>';
+  const canvas=document.createElement('canvas');canvas.width=200;canvas.height=100;canvas.getContext('2d').fillRect(0,0,200,100);el.querySelector('img').src=canvas.toDataURL();
+  el.style.setProperty('--logos-header',encodeURIComponent('Cabeçalho'));
+  el.style.setProperty('--logos-footer',encodeURIComponent('Rodapé'));
+  el.style.setProperty('--logos-numbers','1');el.style.setProperty('--logos-number-position','bottom');el.style.setProperty('--logos-number-align','right');
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+  return {tableWidth:el.querySelector('table').offsetWidth*15,cells:[...el.querySelectorAll('td')].map(cell=>cell.offsetWidth*15)};
+ });
+ await page.locator('#paper img').evaluate(img=>img.decode());
+ const before=await page.locator('#paper').innerHTML();
+ await page.locator('#zoom').evaluate(e=>{e.value=200;e.dispatchEvent(new Event('input',{bubbles:true}))});
+ await expect(page.locator('#z')).toHaveText('200%');
+ const downloadPromise=page.waitForEvent('download',{timeout:60000});
+ await page.getByRole('button',{name:'Exportar Word DOCX',exact:true}).click();
+ const download=await downloadPromise;
+ const path=testInfo.outputPath('fidelidade.docx');await download.saveAs(path);
+ const {execFileSync}=await import('node:child_process');
+ execFileSync('python3',['-c',`
+import sys, json, zipfile, xml.etree.ElementTree as E
+expected=json.loads(sys.argv[2])
+ns={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main','wp':'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing'}
+def attr(el,k): return el.attrib['{'+ns['w']+'}'+k]
+with zipfile.ZipFile(sys.argv[1]) as z:
+ assert z.testzip() is None
+ doc=E.fromstring(z.read('word/document.xml'))
+ def get(path): return doc.find(path, ns)
+ assert int(attr(get('.//w:pgSz'),'w'))==11906
+ assert int(attr(get('.//w:pgSz'),'h'))==16838
+ mar=get('.//w:pgMar')
+ assert abs(int(attr(mar,'top'))-1701)<=1 and abs(int(attr(mar,'left'))-1701)<=1
+ assert abs(int(attr(mar,'bottom'))-1134)<=1 and abs(int(attr(mar,'right'))-1134)<=1
+ paras=doc.findall('./w:body/w:p',ns)
+ def content(p): return ''.join(t.text or '' for t in p.findall('.//w:t',ns))
+ p=next(p for p in paras if content(p).startswith('Texto'))
+ assert attr(p.find('./w:pPr/w:spacing',ns),'line')=='360'
+ assert abs(int(attr(p.find('./w:pPr/w:ind',ns),'firstLine'))-709)<=1
+ assert attr(p.find('./w:pPr/w:jc',ns),'val')=='both'
+ assert attr(p.find('./w:pPr/w:shd',ns),'fill')=='FFF2CC'
+ assert any(r.find('./w:rPr/w:b',ns) is not None and content(r)=='negrito' for r in p.findall('./w:r',ns))
+ sup=next(r for r in p.findall('./w:r',ns) if content(r)=='2')
+ assert attr(sup.find('./w:rPr/w:vertAlign',ns),'val')=='superscript'
+ assert attr(sup.find('./w:rPr/w:sz',ns),'val')=='24'
+ assert get('.//w:footnoteReference') is not None
+ assert 'Nota acadêmica' in z.read('word/footnotes.xml').decode()
+ assert 'Cabeçalho' in z.read('word/header1.xml').decode()
+ assert 'Rodapé' in z.read('word/footer1.xml').decode()
+ assert 'PAGE' in z.read('word/footer1.xml').decode()
+ table=get('.//w:tbl')
+ assert attr(table.find('./w:tblPr/w:tblW',ns),'type')=='dxa'
+ assert abs(int(attr(table.find('./w:tblPr/w:tblW',ns),'w'))-expected['tableWidth'])<=30
+ assert attr(table.find('./w:tblPr/w:jc',ns),'val')=='center'
+ widths=[int(attr(c,'w')) for c in table.findall('./w:tr/w:tc/w:tcPr/w:tcW',ns)]
+ assert len(widths)==2 and all(abs(a-b)<=30 for a,b in zip(widths,expected['cells']))
+ numbering=E.fromstring(z.read('word/numbering.xml'))
+ formats={attr(n,'val') for n in numbering.findall('.//w:numFmt',ns)}
+ assert {'upperRoman','lowerLetter'}<=formats
+ assert any(attr(e,'val')=='3' for e in numbering.findall('.//w:start',ns))
+ levels=[attr(e,'val') for e in doc.findall('.//w:numPr/w:ilvl',ns)]
+ assert '1' in levels
+ extent=get('.//wp:extent')
+ assert extent is not None and abs(int(extent.attrib['cx'])-952500)<100 and abs(int(extent.attrib['cy'])-476250)<100
+ assert get('.//w:br[@w:type="page"]') is not None
+ assert 'Página dois' in content(paras[-1])
+`,path,JSON.stringify(expected)],{encoding:'utf8'});
+ expect(await page.locator('#paper').innerHTML()).toBe(before);
+ await page.reload();
+ await expect(page.locator('#paper')).toContainText('Exposição bíblica');
+});
