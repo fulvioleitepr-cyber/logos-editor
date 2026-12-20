@@ -1729,20 +1729,27 @@ html.logos-ipad:not(.logos-mac73) body > footer .logos7247-actions{overflow-x:au
    // Only follow the unmagnified visual viewport. Browser accessibility zoom outside the editor remains available.
    if(viewport&&Math.abs(viewport.scale-1)>.02)return;
    const width=dim(viewport?.width,innerWidth),height=dim(viewport?.height,innerHeight);
-   const keyboard=viewport&&innerHeight-height>100;
+   const active=document.activeElement,editing=!!active&&(active.isContentEditable||active.matches('input:not([type=range]):not([type=button]):not([type=checkbox]):not([type=radio]),textarea'));
+   // Use CSS viewport units for ordinary resize/orientation. VisualViewport can report the previous orientation for one frame.
+   const keyboard=!!(viewport&&editing&&innerHeight-height>100&&Math.abs(width-innerWidth)<3);
    // WebKit sometimes pans the layout viewport when a large contenteditable gains focus.
    // Keep the root stationary; don't fight the on-screen keyboard's intentional viewport adjustment.
    if(!keyboard&&(Math.abs(scrollX)>.5||Math.abs(scrollY)>.5||Math.abs(root.scrollTop)>.5||Math.abs(root.scrollLeft)>.5)){
     root.scrollLeft=0;root.scrollTop=0;window.scrollTo(0,0);
    }
    const x=keyboard?Math.max(0,viewport?.offsetLeft||0):0,y=keyboard?Math.max(0,viewport?.offsetTop||0):0;
-   const next=[width,height,x,y].join('|');
-   if(next!==signature){signature=next;for(const [k,v] of [['width',width],['height',height],['left',x],['top',y]])body.style.setProperty('--logos7248-'+k,v+'px')}
+   const next=keyboard?[width,height,x,y].join('|'):'normal';
+   if(next!==signature){
+    signature=next;
+    for(const [k,v] of [['width',width],['height',height],['left',x],['top',y]]){
+     if(keyboard)body.style.setProperty('--logos7248-'+k,v+'px');else body.style.removeProperty('--logos7248-'+k)
+    }
+   }
    const r=w.getBoundingClientRect();body.style.setProperty('--logos725-top',Math.max(0,Math.round(r.top))+'px');body.style.setProperty('--workspace-footer',Math.max(0,Math.round(innerHeight-r.bottom))+'px');
   }finally{guard=false}
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(sync)}
- window.addEventListener('resize',schedule,{passive:true});window.addEventListener('orientationchange',schedule,{passive:true});
+ window.addEventListener('resize',sync,{passive:true});window.addEventListener('orientationchange',sync,{passive:true});
  window.addEventListener('scroll',schedule,{passive:true});viewport?.addEventListener('resize',schedule,{passive:true});viewport?.addEventListener('scroll',schedule,{passive:true});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
  sync();
