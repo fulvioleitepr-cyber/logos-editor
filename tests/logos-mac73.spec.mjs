@@ -814,6 +814,7 @@ test.describe('iPad 7.2.46 centered header, visible update and device parity',()
   await page.locator('#logos735-assistant button').filter({hasText:'Montador inteligente'}).tap();
   for(const [k,v] of Object.entries({institution:'Universidade de teste',author:'Pesquisador Teste',title:'Educação iPad',city:'Recife',year:'2026'}))await page.locator('#a702-form [name='+k+']').fill(v);
   await page.locator('#a702-apply').tap();await expect(page.locator('#logos736-builder')).toBeVisible();
+  await page.locator('#logos736-nav button').filter({hasText:'1 INTRODUÇÃO'}).tap();
   await page.locator('#logos736-add-chapter').tap();await page.locator('#logos736-section-title').fill('REFERENCIAL TEÓRICO');
   await page.locator('#logos736-add-sub').tap();await page.locator('#logos736-section-title').fill('Fundamentos');
   await expect(page.locator('#paper h2[data-logos-builder-kind="sub"]')).toHaveText('2.1 Fundamentos');
