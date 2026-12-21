@@ -1059,3 +1059,36 @@ test('Intelligence - revisão limitada à seleção preserva texto externo e for
  await results.locator(':scope > section').getByRole('button',{name:'Ignorar',exact:true}).click();await expect(results.locator(':scope > section')).toHaveCount(0);await expect(paper.locator('strong')).toHaveText('Voce');
  await page.getByRole('button',{name:'Concluir',exact:true}).click();
 });
+
+test('Intelligence - glossário protege termos e sugere regras pessoais por perfil sem alterar citações',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const paper=page.locator('#paper');await paper.evaluate(el=>{el.innerHTML='<p><strong>Voce</strong> conhece a excessão e usa <em>C++</em> e Cxx.</p><p>“C++ e excessão”.</p>';el.dispatchEvent(new Event('input',{bubbles:true}))});
+ await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();await page.getByRole('button',{name:'Glossário pessoal',exact:true}).click();
+ await page.locator('#logos765-term').fill('Voce');await page.getByRole('button',{name:'Cadastrar',exact:true}).click();await expect(page.locator('#logos765-list .logos765-entry')).toHaveCount(1);
+ await page.locator('#logos765-kind').selectOption('rule');await page.locator('#logos765-term').fill('C++');await page.locator('#logos765-preferred').fill('C plus plus');await page.locator('#logos765-profile').selectOption('professional');await page.getByRole('button',{name:'Cadastrar',exact:true}).click();await expect(page.locator('#logos765-list .logos765-entry')).toHaveCount(2);
+ await page.getByRole('button',{name:'Concluir',exact:true}).click();await page.getByRole('button',{name:'Ortografia e gramática',exact:true}).click();
+ const hits=page.locator('#logos718-results > section');await expect(hits).toHaveCount(1);await expect(hits).toContainText('excessão');
+ await hits.getByRole('button',{name:'Proteger no glossário',exact:true}).click();await expect(hits).toHaveCount(0);
+ await page.locator('#logos764-profile').selectOption('professional');await expect(hits).toHaveCount(1);await expect(hits).toContainText('Regras pessoais');
+ await page.locator('#logos765-personal').selectOption('off');await expect(hits).toHaveCount(0);
+ await page.locator('#logos765-personal').selectOption('on');await expect(hits).toHaveCount(1);
+ await hits.getByRole('button',{name:'Aplicar',exact:true}).click();await expect(paper.locator('em')).toHaveText('C plus plus');await expect(paper.locator('strong')).toHaveText('Voce');await expect(paper.locator('p').last()).toHaveText('“C++ e excessão”.');await expect(paper).toContainText('Cxx');
+ await page.getByRole('button',{name:'Desfazer última',exact:true}).click();await expect(paper.locator('em')).toHaveText('C++');await hits.getByRole('button',{name:'Aplicar',exact:true}).click();
+ await page.getByRole('button',{name:'Concluir',exact:true}).click();await page.reload();
+ await expect(paper.locator('em')).toHaveText('C plus plus');
+ await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();await page.getByRole('button',{name:'Glossário pessoal',exact:true}).click();await expect(page.locator('#logos765-list .logos765-entry')).toHaveCount(3);await expect(page.locator('#logos765-list')).toContainText('excessão');expect(errors).toEqual([])
+});
+test('Intelligence - backup do glossário é validado, mesclado sem substituir e editável',async({page},testInfo)=>{
+ await page.goto('http://127.0.0.1:8765/index.html');const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();await page.getByRole('button',{name:'Glossário pessoal',exact:true}).click();
+ const entries=page.locator('#logos765-list .logos765-entry'),status=page.locator('#logos765-message'),file=page.locator('#logos765-import');
+ await page.locator('#logos765-term').fill('Sola Scriptura');await page.getByRole('button',{name:'Cadastrar',exact:true}).click();await expect(entries).toHaveCount(1);
+ await page.locator('#logos765-term').fill('sola scriptura');await page.getByRole('button',{name:'Cadastrar',exact:true}).click();await expect(status).toContainText('já está cadastrado');await expect(entries).toHaveCount(1);
+ const incoming={format:'logos-glossary',version:1,entries:[{kind:'rule',term:'Sola Scriptura',preferred:'Outra expressão',profile:'all'},{kind:'rule',term:'exegese contextual',preferred:'exegese do contexto',profile:'academic'}]};
+ await file.setInputFiles({name:'glossario.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(incoming))});await expect(entries).toHaveCount(2);await expect(status).toContainText('1 já existente(s) preservado(s)');await expect(entries.filter({hasText:'Sola Scriptura'})).toContainText('Protegido');
+ await file.setInputFiles({name:'malformado.json',mimeType:'application/json',buffer:Buffer.from('{"format":"invalid"}')});await expect(status).toContainText('Não foi possível concluir');await expect(entries).toHaveCount(2);
+ await entries.filter({hasText:'exegese contextual'}).getByRole('button',{name:'Editar',exact:true}).click();await page.locator('#logos765-preferred').fill('análise exegética contextual');await page.getByRole('button',{name:'Salvar alteração',exact:true}).click();await expect(entries).toHaveCount(2);await expect(entries).toContainText(['análise exegética contextual','Protegido']);
+ const pending=page.waitForEvent('download',{timeout:60000});await page.getByRole('button',{name:'Exportar glossário',exact:true}).click();const download=await pending;expect(download.suggestedFilename()).toBe('Logos-Glossario.json');const path=testInfo.outputPath('glossario.json');await download.saveAs(path);const {readFileSync}=await import('node:fs');const backup=JSON.parse(readFileSync(path,'utf8'));expect(backup.format).toBe('logos-glossary');expect(backup.entries).toHaveLength(2);expect(backup.entries.find(x=>x.term==='exegese contextual').preferred).toBe('análise exegética contextual');
+ page.once('dialog',d=>d.accept());await entries.filter({hasText:'Sola Scriptura'}).getByRole('button',{name:'Excluir',exact:true}).click();await expect(entries).toHaveCount(1);
+ await page.getByRole('button',{name:'Concluir',exact:true}).click();await page.reload();await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();await page.getByRole('button',{name:'Glossário pessoal',exact:true}).click();await expect(page.locator('#logos765-list .logos765-entry')).toHaveCount(1);await expect(page.locator('#logos765-list')).toContainText('análise exegética contextual');expect(errors).toEqual([])
+});

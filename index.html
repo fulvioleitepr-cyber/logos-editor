@@ -504,7 +504,7 @@ body.nav683-open .workspace{margin-left:136px!important}
 const font=$('fontbar');const more=font.querySelector('[data-original-label="Mais"]');if(more){more.title='Mais: tachado, sobrescrito, subscrito e limpar formatação';more.setAttribute('aria-label',more.title)}
 const resetBusy=()=>{toolbarBusy=false};document.addEventListener('pointercancel',resetBusy,true);window.addEventListener('blur',resetBusy);
 const original=renderTools;renderTools=function(){original();if(currentMenu==='Academico')Array.from(t.querySelectorAll('button')).filter(b=>b.textContent==='Nota numerada').forEach(b=>b.remove());};renderTools();
-const footer=document.querySelector('footer');const state=document.createElement('span');state.id='logos714-credit';state.textContent='por Fúlvio Leite · 7.2.64 β';state.title='Logos 7.2.64 Beta · Fulvio Leite';state.style.cssText='font-size:10px;white-space:nowrap;color:#52627a';footer.append(state);
+const footer=document.querySelector('footer');const state=document.createElement('span');state.id='logos714-credit';state.textContent='por Fúlvio Leite · 7.2.65 β';state.title='Logos 7.2.65 Beta · Fulvio Leite';state.style.cssText='font-size:10px;white-space:nowrap;color:#52627a';footer.append(state);
 const notesButton=$('logos-note683');if(notesButton)notesButton.title='Inserir nota de rodapé (exportação Word nativa)';
 })();
 </script><style id="proof691-style">@media screen{
@@ -1213,7 +1213,7 @@ function report(){const text=p.innerText.trim(),words=text.match(/\S+/g)||[],hea
 
 function checklist(){
 show('Checklist de revisão automática','Marque os critérios que deseja revisar. O Logos analisa o documento automaticamente; nenhuma alteração é feita sem sua autorização.');
-const criteria=[['Ortografia','Ortografia'],['Acentuação','Acentuação'],['Pontuação','Pontuação e vírgulas'],['Concordância verbal','Concordância verbal'],['Concordância nominal','Concordância nominal'],['Modo verbal','Modos verbais'],['Conjunções e conectivos','Conjunções e conectivos'],['Crase','Crase'],['Regência','Regência'],['Construção','Construção textual'],['Repetição','Repetições'],['estrutura','Estrutura e legibilidade'],['fontes','Citações e referências'],['abnt','Configuração básica ABNT']];
+const criteria=[['Ortografia','Ortografia'],['Acentuação','Acentuação'],['Pontuação','Pontuação e vírgulas'],['Concordância verbal','Concordância verbal'],['Concordância nominal','Concordância nominal'],['Modo verbal','Modos verbais'],['Conjunções e conectivos','Conjunções e conectivos'],['Crase','Crase'],['Regência','Regência'],['Construção','Construção textual'],['Repetição','Repetições'],['Regras pessoais','Regras pessoais gerais / norma-padrão'],['estrutura','Estrutura e legibilidade'],['fontes','Citações e referências'],['abnt','Configuração básica ABNT']];
 const form=node('div');form.id='logos7110-checklist';const checks=[];for(const [key,label] of criteria){const l=node('label');l.style.cssText='display:flex;align-items:center;gap:8px;margin:7px 0';const c=node('input');c.type='checkbox';c.value=key;c.style.cssText='width:auto;display:inline-block;margin:0';l.append(c,document.createTextNode(label));form.append(l);checks.push(c)}
 const actions=node('div');actions.className='logos717-actions';const all=node('button','Marcar todos');all.type='button';all.onclick=()=>{const enable=checks.some(c=>!c.checked);checks.forEach(c=>c.checked=enable);update()};const run=node('button','Revisar documento');run.type='button';run.id='logos7110-run';run.onclick=()=>proofread718(new Set(checks.filter(c=>c.checked).map(c=>c.value)));const cancel=node('button','Cancelar');cancel.type='button';cancel.onclick=close;actions.append(all,cancel,run);dialog.append(form,actions);function update(){run.disabled=!checks.some(c=>c.checked);all.textContent=checks.every(c=>c.checked)?'Desmarcar todos':'Marcar todos'}for(const c of checks)c.onchange=update;update()
 }
@@ -1226,6 +1226,98 @@ return report
 }
 menus.Study=function(){btn('Anotações de estudo',notes);btn('Fichamento',reading);btn('Roteiro de resumo',outline);btn('Plano de estudo',plan)};
 
+
+const logos765Storage='logos-intelligence-glossary-v1',logos765Max=250;
+const logos765Profiles={all:'Todos os perfis',standard:'Norma-padrão',academic:'Acadêmico',professional:'Profissional',pastoral:'Pastoral'};
+const glossaryKey765=term=>term.normalize('NFC').trim().replace(/[ \t\u00a0]+/g,' ').toLocaleLowerCase('pt-BR');
+function glossaryEntry765(raw){
+ if(!raw||typeof raw!=='object'||!['protect','rule'].includes(raw.kind)||typeof raw.term!=='string')throw Error('Cadastro inválido.');
+ const term=raw.term.normalize('NFC').trim().replace(/[ \t\u00a0]+/g,' ');
+ const clean=(value,max)=>typeof value==='string'&&value.length<=max&&!/[\u0000-\u001f\u007f]/u.test(value);
+ if(!clean(term,120)||!term||!/[\p{L}\p{N}]/u.test(term))throw Error('Informe um termo ou expressão de até 120 caracteres, sem quebra de linha.');
+ if(raw.kind==='protect')return {kind:'protect',term,preferred:'',profile:'all'};
+ if(typeof raw.preferred!=='string'||!clean(raw.preferred,240)||!raw.preferred.trim())throw Error('Informe a forma preferida de até 240 caracteres.');
+ const preferred=raw.preferred.normalize('NFC').trim();
+ if(term===preferred)throw Error('A forma preferida deve ser diferente do texto original.');
+ if(!Object.prototype.hasOwnProperty.call(logos765Profiles,raw.profile))throw Error('Perfil inválido.');
+ return {kind:'rule',term,preferred,profile:raw.profile}
+}
+function glossaryValidate765(raw){
+ if(!raw||raw.format!=='logos-glossary'||raw.version!==1||!Array.isArray(raw.entries)||raw.entries.length>logos765Max)throw Error('Formato ou quantidade de registros incompatível.');
+ const seen=new Set(),out=[];
+ for(const item of raw.entries){const entry=glossaryEntry765(item),key=glossaryKey765(entry.term);if(seen.has(key))throw Error('O glossário contém termos duplicados.');seen.add(key);out.push(entry)}
+ return out
+}
+function glossaryRead765(){
+ const raw=localStorage.getItem(logos765Storage);
+ return raw===null?[]:glossaryValidate765(JSON.parse(raw))
+}
+function glossaryWrite765(entries){
+ const items=glossaryValidate765({format:'logos-glossary',version:1,entries});
+ localStorage.setItem(logos765Storage,JSON.stringify({format:'logos-glossary',version:1,entries:items}));return items
+}
+function glossaryPattern765(term){
+ const literal=term.split(' ').map(part=>part.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&')).join('[ \\t\\u00a0]+');
+ return new RegExp('(?<![\\p{L}\\p{M}\\p{N}_])'+literal+'(?![\\p{L}\\p{M}\\p{N}_])','giu')
+}
+function glossaryProtect765(term){
+ const e=glossaryEntry765({kind:'protect',term}),items=glossaryRead765(),key=glossaryKey765(e.term),existing=items.find(x=>glossaryKey765(x.term)===key);
+ if(existing){if(existing.kind==='protect')return;throw Error('Já existe uma regra pessoal para esse termo. Edite-a no Glossário pessoal.')}
+ glossaryWrite765([...items,e])
+}
+function glossary765(){
+ show('Glossário pessoal','Proteja nomes, termos técnicos, expressões em outros idiomas e crie propostas de substituição. O glossário vale para a revisão do Logos neste navegador, não para o corretor do sistema. Os dados são locais; use o backup JSON para transferir entre dispositivos.');
+ const msg=node('p');msg.id='logos765-message';msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');msg.style.minHeight='1.4em';dialog.append(msg);
+ const announce=value=>{msg.textContent=value};
+ const button=(title,fn)=>{const b=node('button',title);b.type='button';b.onclick=fn;return b};
+ const form=node('form');form.id='logos765-form';form.style.cssText='padding:10px;border:1px solid #d4deec;border-radius:8px';
+ function field(label,control,id){const l=node('label',label);control.id=id;control.setAttribute('aria-label',label);control.style.fontSize='16px';l.append(control);form.append(l);return l}
+ const kind=node('select');kind.add(new Option('Proteger termo','protect'));kind.add(new Option('Sugerir forma preferida','rule'));field('Tipo de cadastro',kind,'logos765-kind');
+ const term=node('input');term.type='text';term.required=true;term.maxLength=120;term.placeholder='Ex.: Sola Scriptura, C++';field('Termo ou expressão',term,'logos765-term');
+ const preferred=node('input');preferred.type='text';preferred.maxLength=240;preferred.placeholder='Texto exato a sugerir';const preferredLabel=field('Forma preferida',preferred,'logos765-preferred');
+ const profile=node('select');for(const [key,title] of Object.entries(logos765Profiles))profile.add(new Option(title,key));const profileLabel=field('Perfil da regra',profile,'logos765-profile');
+ let editing=null;
+ const submit=node('button','Cadastrar');submit.type='submit';const cancel=button('Cancelar edição',()=>{reset();announce('Edição cancelada.')});cancel.hidden=true;
+ const formbar=node('div');formbar.append(submit,cancel);form.append(formbar);dialog.append(form);
+ function sync(){const rule=kind.value==='rule';preferredLabel.hidden=profileLabel.hidden=!rule;preferredLabel.style.display=profileLabel.style.display=rule?'block':'none';preferred.disabled=profile.disabled=!rule;preferred.required=rule}
+ kind.onchange=sync;
+ function reset(){editing=null;kind.value='protect';term.value='';preferred.value='';profile.value='all';submit.textContent='Cadastrar';cancel.hidden=true;sync()}
+ const search=node('input');search.type='search';search.placeholder='Buscar termo ou forma preferida';search.setAttribute('aria-label','Buscar no glossário');search.style.fontSize='16px';dialog.append(search);
+ const list=node('div');list.id='logos765-list';dialog.append(list);
+ function failed(e){announce('Não foi possível concluir: '+(e?.message||'armazenamento indisponível')+' Os registros anteriores foram mantidos.')}
+ function refresh(){
+  list.replaceChildren();
+  let items;try{items=glossaryRead765()}catch(e){failed(e);return}
+  const query=glossaryKey765(search.value),filtered=items.filter(x=>glossaryKey765(x.term+' '+x.preferred).includes(query));
+  list.append(node('small',filtered.length+' de '+items.length+' registro(s)'));
+  if(!filtered.length)list.append(node('p',items.length?'Nenhum termo corresponde à busca.':'Nenhum termo cadastrado.'));
+  for(const entry of filtered.slice().sort((a,b)=>a.term.localeCompare(b.term,'pt-BR',{sensitivity:'base'}))){
+   const card=node('section');card.className='logos765-entry';card.style.cssText='padding:10px;border:1px solid #d4deec;border-radius:8px;margin:7px 0;overflow-wrap:anywhere';
+   card.append(node('strong',entry.term));
+   card.append(node('p',entry.kind==='protect'?'Protegido em todos os perfis':'Sugestão: '+entry.preferred+' · '+logos765Profiles[entry.profile]));
+   const bar=node('div');bar.style.cssText='display:flex;flex-wrap:wrap;gap:4px';
+   bar.append(button('Editar',()=>{editing=glossaryKey765(entry.term);kind.value=entry.kind;term.value=entry.term;preferred.value=entry.preferred;profile.value=entry.profile;submit.textContent='Salvar alteração';cancel.hidden=false;sync();term.focus();announce('Editando: '+entry.term)}));
+   bar.append(button('Excluir',()=>{if(!confirm('Excluir este registro do glossário? O texto dos documentos não será alterado.'))return;try{glossaryWrite765(glossaryRead765().filter(x=>glossaryKey765(x.term)!==glossaryKey765(entry.term)));if(editing===glossaryKey765(entry.term))reset();refresh();announce('Registro excluído.')}catch(e){failed(e)}}));
+   card.append(bar);list.append(card)
+  }
+ }
+ search.oninput=refresh;
+ form.onsubmit=e=>{
+  e.preventDefault();try{
+   const entry=glossaryEntry765({kind:kind.value,term:term.value,preferred:preferred.value,profile:profile.value}),key=glossaryKey765(entry.term),items=glossaryRead765();
+   if(items.some(x=>glossaryKey765(x.term)===key&&glossaryKey765(x.term)!==editing))throw Error('Esse termo já está cadastrado. Use Editar.');
+   if(editing!==null&&!items.some(x=>glossaryKey765(x.term)===editing))throw Error('O registro foi modificado. Reabra o glossário.');
+   const next=editing===null?[...items,entry]:items.map(x=>glossaryKey765(x.term)===editing?entry:x);
+   glossaryWrite765(next);reset();refresh();announce('Registro salvo neste dispositivo.')
+  }catch(err){failed(err)}
+ };
+ const footer=node('div');footer.className='logos717-actions';footer.style.flexWrap='wrap';
+ const file=node('input');file.type='file';file.accept='.json,application/json';file.id='logos765-import';file.hidden=true;file.style.display='none';
+ const exportBtn=button('Exportar glossário',()=>{try{const entries=glossaryRead765();const blob=new Blob([JSON.stringify({format:'logos-glossary',version:1,entries},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download='Logos-Glossario.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);announce('Backup preparado.')}catch(e){failed(e)}});
+ file.onchange=async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>512*1024)throw Error('Arquivo muito grande.');const incoming=glossaryValidate765(JSON.parse(await f.text())),old=glossaryRead765(),keys=new Set(old.map(x=>glossaryKey765(x.term))),newEntries=incoming.filter(x=>!keys.has(glossaryKey765(x.term)));glossaryWrite765([...old,...newEntries]);reset();refresh();announce(newEntries.length+' registro(s) importado(s); '+(incoming.length-newEntries.length)+' já existente(s) preservado(s).')}catch(e){failed(e)}finally{file.value=''}};
+ footer.append(exportBtn,button('Importar glossário',()=>file.click()),button('Concluir',close));dialog.append(file,footer);
+ reset();refresh()
+}
 function proofread718(selected=null){if(!(selected instanceof Set))selected=null;
 // Capture the selection before opening a modal: WebKit makes the editor inert while the dialog is open.
 const current=getSelection();const held=current.rangeCount&&!current.isCollapsed&&p.contains(current.getRangeAt(0).commonAncestorContainer)?current.getRangeAt(0).cloneRange():(range?.cloneRange()||null);
@@ -1242,8 +1334,9 @@ function chooser(label,items,id){const l=node('label',label);const x=node('selec
 const scope=chooser('Escopo da revisão',[['document','Documento inteiro'],['selection','Somente trecho selecionado']],'logos764-scope');
 scope.options[1].disabled=!bounds.size;
 const profile=chooser('Perfil de escrita',[['standard','Norma-padrão'],['academic','Acadêmico'],['professional','Profissional'],['pastoral','Pastoral']],'logos764-profile');
+const personal=chooser('Regras pessoais',[['on','Ativas'],['off','Desativadas']],'logos765-personal');
 const notice=node('small',bounds.size?'Trecho selecionado disponível. Escolha o escopo.':'Para revisar apenas um trecho, selecione o texto antes de abrir o corretor.');notice.style.cssText='display:block;line-height:1.4;margin-bottom:8px;';
-if(!selected){dialog.append(options,notice);scope.onchange=()=>render();profile.onchange=()=>render()}
+if(!selected){dialog.append(options,notice);scope.onchange=()=>render();profile.onchange=()=>render();personal.onchange=()=>render()}
 else{scope.value='document';profile.value='standard'}
 const rules=[
 ['Ortografia',/\b(?:excessão|excessões)\b/giu,m=>m.toLowerCase().endsWith('ões')?'exceções':'exceção','A grafia correta é exceção.'],
@@ -1280,9 +1373,10 @@ const genre={
  ['Estilo pastoral',/(?<![\p{L}\p{M}])(?:nos\s+dias\s+de\s+hoje|em\s+todo\s+e\s+qualquer\s+momento)(?![\p{L}\p{M}])/giu,m=>({'nos dias de hoje':'hoje','em todo e qualquer momento':'a todo momento'})[m.toLowerCase().replace(/\s+/g,' ')],'Sugestão de concisão para leitura em voz alta. Confirme se a ênfase pastoral permanece.']
  ]
 };
+const glossaryStatus=node('small');glossaryStatus.id='logos765-review-status';glossaryStatus.setAttribute('role','status');glossaryStatus.style.cssText='display:block;color:#52627a;margin:6px 0';dialog.append(glossaryStatus);
 const rejected=new WeakMap();let applied=0,ignored=0;const history=[];const panel=node('div');panel.id='logos718-results';dialog.append(panel);const footer=node('div');footer.className='logos717-actions';const refresh=node('button','Reanalisar');refresh.type='button';refresh.onclick=render;const done=node('button','Concluir');done.type='button';done.onclick=close;const undo=node('button','Desfazer última');undo.type='button';undo.disabled=true;undo.onclick=()=>{const entry=history.at(-1);if(!entry)return;if(!p.contains(entry.node)||entry.node.nodeValue!==entry.after){alert('O trecho foi alterado. Não é possível desfazer com segurança.');return}entry.node.nodeValue=entry.before;if(!save()){entry.node.nodeValue=entry.after;save();alert('Não foi possível salvar.');return}history.pop();if(entry.bounds)bounds.set(entry.node,entry.bounds);applied--;undo.disabled=!history.length;p.dispatchEvent(new Event('input',{bubbles:true}));render()};if(selected){const back=node('button','Alterar critérios');back.type='button';back.onclick=checklist;footer.append(back)}footer.append(refresh,undo,done);dialog.append(footer);
 function matchCase(a,b){if(!b)return b;if(a===a.toUpperCase()&&a!==a.toLowerCase())return b.toUpperCase();if(/^\p{Lu}/u.test(a))return b.charAt(0).toUpperCase()+b.slice(1);return b}
-function contextGroups(){
+function contextGroups(protectedTerms=[]){
  const groups=new Map(),entries=[];
  const walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
  while(walker.nextNode()){
@@ -1295,11 +1389,18 @@ function contextGroups(){
   // Protect literal quotations even when the quote spans several inline DOM nodes.
   const rx=/“[^”]*(?:”|$)|«[^»]*(?:»|$)|‘[^’]*(?:’|$)|"[^"\n]*(?:"|$)|https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[\p{L}]{2,}|\([^()\n]*\b(?:1[5-9]\d{2}|20\d{2}|21\d{2})[a-z]?[^()\n]*\)/gu;
   g.protected=[...g.text.matchAll(rx)].map(m=>[m.index,m.index+m[0].length]);
+  for(const pattern of protectedTerms){pattern.lastIndex=0;for(const m of g.text.matchAll(pattern))g.protected.push([m.index,m.index+m[0].length])}
  }
  return entries
 }
-function scan(){const out=[];const activeRules=profile.value==='standard'?rules:[...rules,...styles,...(genre[profile.value]||[])];
- for(const {n:textNode,host,g,base} of contextGroups()){
+function scan(){
+ const out=[];let glossary=[];
+ try{glossary=glossaryRead765();const count=glossary.filter(x=>x.kind==='protect').length;glossaryStatus.textContent=count+' termo(s) protegido(s) pelo glossário.'}catch(e){glossaryStatus.textContent='Glossário não pôde ser lido. Nenhum registro foi alterado; verifique o backup.'}
+ const protectedTerms=glossary.filter(x=>x.kind==='protect').map(x=>glossaryPattern765(x.term));
+ const custom=personal.value==='on'?glossary.filter(x=>x.kind==='rule'&&(x.profile==='all'||x.profile===profile.value)).sort((a,b)=>b.term.length-a.term.length).map(entry=>['Regras pessoais',glossaryPattern765(entry.term),()=>entry.preferred,'Forma preferida cadastrada por você · '+logos765Profiles[entry.profile]+'. Confira o contexto.']):[];
+ const builtin=profile.value==='standard'?rules:[...rules,...styles,...(genre[profile.value]||[])];
+ const activeRules=[...custom,...builtin];
+ for(const {n:textNode,host,g,base} of contextGroups(protectedTerms)){
   if(host.closest('script,style,code,pre,blockquote,q,[data-note],[data-logos-reference],[data-logos-citation715],[data-logos-source715],[data-logos-refs715],[data-logos-toc],a,[contenteditable="false"]'))continue;
   const original=textNode.nodeValue||'',limit=bounds.get(textNode);if(scope.value==='selection'&&!limit)continue;
   for(const [kind,pattern,fix,reason] of activeRules){
@@ -1308,7 +1409,7 @@ function scan(){const out=[];const activeRules=profile.value==='standard'?rules:
     const start=m.index,end=start+m[0].length;
     if(scope.value==='selection'&&(start<limit.start||end>limit.end))continue;
     if(g.protected.some(([a,b])=>base+start<b&&base+end>a))continue;
-    const before=m[0],replacement=fix(before);if(!replacement)continue;const after=matchCase(before,replacement);if(before===after)continue;
+    const before=m[0],replacement=fix(before);if(!replacement)continue;const after=kind==='Regras pessoais'?replacement:matchCase(before,replacement);if(before===after)continue;
     const key=start+':'+before+':'+after;if(rejected.get(textNode)?.has(key))continue;
     if(out.some(q=>q.textNode===textNode&&start<q.end&&end>q.start))continue;
     const absolute=base+start,from=Math.max(0,absolute-110),to=Math.min(g.text.length,base+end+110);
@@ -1327,11 +1428,11 @@ function adjustScope(n,start,end,length){
 function render(){panel.replaceChildren();const hits=scan();const status=node('p',(hits.length===100?'100 ou mais':hits.length)+' sugestão(ões) nesta análise · '+applied+' aplicada(s) · '+ignored+' ignorada(s).');status.id='logos718-status';panel.append(status);if(selected)panel.append(checklistReport7110(selected));if(!hits.length){panel.append(node('p','Nenhum problema identificado pelas regras disponíveis. Isso não garante que o texto esteja livre de erros.'));return}
 for(const hit of hits){const card=node('section');card.style.cssText='border:1px solid #d4deec;border-radius:9px;padding:10px;margin:8px 0';const category=node('strong',hit.kind);category.style.cssText='font-size:12px;color:#52627a';const before=node('p',hit.before);before.style.cssText='color:#9f2525;text-decoration:line-through;margin:5px 0;white-space:pre-wrap';const after=node('p',hit.after);after.style.cssText='color:#176b40;font-weight:600;margin:5px 0;white-space:pre-wrap';const context=node('p','Contexto: '+hit.prefix+hit.before+hit.suffix);context.style.cssText='color:#52627a;font-size:12px;overflow-wrap:anywhere';const hint=node('p',hit.reason);hint.style.margin='5px 0';const comparison=node('details');comparison.style.cssText='margin:8px 0;border:1px solid #d4deec;border-radius:6px;padding:7px';comparison.append(node('summary','Comparar no contexto'));
 function preview(label,value,color){const box=node('div');box.style.cssText='padding:6px 0;overflow-wrap:anywhere;white-space:pre-wrap';const tag=node('strong',label+': ');tag.style.color='#52627a';const mark=node('span',value);mark.style.cssText='background:'+color+';font-weight:600';box.append(tag,document.createTextNode(hit.prefix),mark,document.createTextNode(hit.suffix));comparison.append(box)}
-preview('Original',hit.before,'#ffebea');preview('Proposta',hit.after,'#e8f4e9');const accept=node('button','Aplicar');accept.type='button';accept.onclick=()=>{if(!p.contains(hit.textNode)||hit.textNode.nodeValue!==hit.original){render();return}const previous=hit.textNode.nodeValue,oldBounds=bounds.get(hit.textNode);hit.textNode.replaceData(hit.start,hit.end-hit.start,hit.after);if(!save()){hit.textNode.nodeValue=previous;save();alert('Não foi possível salvar a correção. O trecho foi restaurado.');render();return}history.push({node:hit.textNode,before:previous,after:hit.textNode.nodeValue,bounds:oldBounds});adjustScope(hit.textNode,hit.start,hit.end,hit.after.length);undo.disabled=false;applied++;p.dispatchEvent(new Event('input',{bubbles:true}));render()};const ignore=node('button','Ignorar');ignore.type='button';ignore.onclick=()=>{let keys=rejected.get(hit.textNode);if(!keys){keys=new Set();rejected.set(hit.textNode,keys)}keys.add(hit.key);ignored++;render()};card.append(category,before,after,context,hint,comparison,accept,ignore);panel.append(card)}
+preview('Original',hit.before,'#ffebea');preview('Proposta',hit.after,'#e8f4e9');const accept=node('button','Aplicar');accept.type='button';accept.onclick=()=>{if(p.getAttribute('contenteditable')==='false'){alert('Ative a edição do documento antes de aplicar uma correção.');return}if(!p.contains(hit.textNode)||hit.textNode.nodeValue!==hit.original){render();return}const previous=hit.textNode.nodeValue,oldBounds=bounds.get(hit.textNode);hit.textNode.replaceData(hit.start,hit.end-hit.start,hit.after);if(!save()){hit.textNode.nodeValue=previous;save();alert('Não foi possível salvar a correção. O trecho foi restaurado.');render();return}history.push({node:hit.textNode,before:previous,after:hit.textNode.nodeValue,bounds:oldBounds});adjustScope(hit.textNode,hit.start,hit.end,hit.after.length);undo.disabled=false;applied++;p.dispatchEvent(new Event('input',{bubbles:true}));render()};const ignore=node('button','Ignorar');ignore.type='button';ignore.onclick=()=>{let keys=rejected.get(hit.textNode);if(!keys){keys=new Set();rejected.set(hit.textNode,keys)}keys.add(hit.key);ignored++;render()};card.append(category,before,after,context,hint,comparison,accept,ignore);if(hit.kind!=='Regras pessoais'&&hit.before.length<=120&&/[\p{L}\p{N}]/u.test(hit.before)&&!/[\u0000-\u001f\u007f]/u.test(hit.before)){const protect=node('button','Proteger no glossário');protect.type='button';protect.onclick=()=>{try{glossaryProtect765(hit.before);render();glossaryStatus.textContent='Termo protegido no glossário: '+hit.before}catch(e){glossaryStatus.textContent='Não foi possível proteger: '+(e?.message||'erro de armazenamento')}};card.append(protect)}panel.append(card)}
 }
 render();
 }
-window.logosOpenProofreading=()=>proofread718();window.logosOpenChecklist=checklist;menus.Intelligence=function(){btn('Diagnóstico de escrita',report);btn('Checklist de revisão',checklist);btn('Ortografia e gramática',()=>proofread718());btn('Conferir fontes',()=>{const key='Academico';currentMenu=key;allTools=false;renderTools();const b=[...t.querySelectorAll('button')].find(e=>e.textContent.trim()==='Conferir citações');b?.click()})};
+window.logosOpenProofreading=()=>proofread718();window.logosOpenChecklist=checklist;menus.Intelligence=function(){btn('Diagnóstico de escrita',report);btn('Checklist de revisão',checklist);btn('Ortografia e gramática',()=>proofread718());btn('Glossário pessoal',glossary765);btn('Conferir fontes',()=>{const key='Academico';currentMenu=key;allTools=false;renderTools();const b=[...t.querySelectorAll('button')].find(e=>e.textContent.trim()==='Conferir citações');b?.click()})};
 const oldTabs=[...tabs.querySelectorAll('button')];const fixed=oldTabs.filter(b=>['premium700-toggle','toggleTools','logos-toggle683'].includes(b.id));const professional=oldTabs.filter(b=>!fixed.includes(b)&&b.id!=='logos-academic703');const academic=$('logos-academic703');if(document.documentElement.matches('.logos-ipad:not(.logos-mac73)'))academic?.remove();let active='Professional';
 const modes=[['Professional','Página inicial','M3 7h18v14H3zM8 7V4h8v3M3 12h18M10 12v2h4v-2'],['Academic','Academico','M2 9l10-5 10 5-10 5zM6 11v6c4 3 8 3 12 0v-6M22 9v7'],['Study','Study','M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3zM12 6v16'],['Intelligence','Intelligence','M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z']];
 function mode(name,select=true){active=name;for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===name));if(!select)return;allTools=false;document.body.classList.remove('more-open');if(name==='Professional'){const home=professional.find(b=>b.textContent.trim()==='Página inicial');if(home){home.click();return}}if(name==='Academic'&&academic?.isConnected){academic.click();return}currentMenu=modes.find(m=>m[0]===name)[1];for(const b of oldTabs)b.classList.remove('active');renderTools()}
@@ -1508,7 +1609,7 @@ body.logos726-desktop.logos7211-reading main.workspace{margin-left:0!important;m
 body.logos726-desktop.logos7211-reading #logos7211-view{background:#e1e8f2!important}
 }@media print{#logos7211-view{display:none!important}}</style>
 <script id="logos7211-script">(()=>{const b=document.createElement('button');b.id='logos7211-view';b.type='button';b.textContent='Só documento';b.title='Recolher os dois painéis laterais sem alterar o documento';b.setAttribute('aria-pressed','false');document.querySelector('footer').insertBefore(b,$('focusMode'));b.onclick=()=>{const on=document.body.classList.toggle('logos7211-reading');b.textContent=on?'Mostrar painéis':'Só documento';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'))};})();</script>
-<script id="logos7212-update">(()=>{const b=$('update703');b.title='Buscar atualização do Logos';b.onclick=async()=>{if(!save()){alert('Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();}catch{}const url=new URL('./index.html',location.href);url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};})();</script><script id="logos7213-release">(()=>{const mac=document.documentElement.classList.contains('logos-mac73'),version=mac?'7.3.18':'7.2.64',b=$('update703');let available=null,checking=false;const supports='serviceWorker' in navigator&&isSecureContext;const registration=supports?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);b.textContent='↻ Atualizar';b.title='Verificar versão disponível';b.setAttribute('aria-label','Atualizar Logos');async function check(){if(checking||!navigator.onLine)return;checking=true;try{const u=new URL('./release.json',location.href);u.searchParams.set('t',Date.now());const response=await fetch(u,{cache:'no-store'});if(!response.ok)return;const release=await response.json();const a=String((mac?release.macVersion:release.version)||'').split('.').map(Number),c=version.split('.').map(Number);if(a.length!==3||a.some(v=>!Number.isInteger(v)||v<0))return;const newer=a.findIndex((v,i)=>v!==c[i]);if(newer>=0&&a[newer]>c[newer]){available=mac?release.macVersion:release.version;b.textContent='↻ Atualizar '+available;b.title='Nova versão '+available+' disponível; salve e atualize';b.setAttribute('aria-label','Atualizar Logos para '+available);}}catch{}finally{checking=false}}b.onclick=async()=>{if(!save()){alert('Não foi possível salvar. Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{await Promise.race([(async()=>{const reg=await registration;if(reg)await reg.update();await check()})(),new Promise(resolve=>setTimeout(resolve,3000))])}catch{}const u=new URL('./index.html',location.href);if(document.documentElement.classList.contains('logos-ipad'))u.searchParams.set('edition','ipad');else if(mac&&new URLSearchParams(location.search).get('edition')==='mac')u.searchParams.set('edition','mac');u.searchParams.set('refresh',Date.now().toString());location.replace(u.href)};check();window.addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});})();</script><style id="logos7214-title">@media screen{
+<script id="logos7212-update">(()=>{const b=$('update703');b.title='Buscar atualização do Logos';b.onclick=async()=>{if(!save()){alert('Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();}catch{}const url=new URL('./index.html',location.href);url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};})();</script><script id="logos7213-release">(()=>{const mac=document.documentElement.classList.contains('logos-mac73'),version=mac?'7.3.19':'7.2.65',b=$('update703');let available=null,checking=false;const supports='serviceWorker' in navigator&&isSecureContext;const registration=supports?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);b.textContent='↻ Atualizar';b.title='Verificar versão disponível';b.setAttribute('aria-label','Atualizar Logos');async function check(){if(checking||!navigator.onLine)return;checking=true;try{const u=new URL('./release.json',location.href);u.searchParams.set('t',Date.now());const response=await fetch(u,{cache:'no-store'});if(!response.ok)return;const release=await response.json();const a=String((mac?release.macVersion:release.version)||'').split('.').map(Number),c=version.split('.').map(Number);if(a.length!==3||a.some(v=>!Number.isInteger(v)||v<0))return;const newer=a.findIndex((v,i)=>v!==c[i]);if(newer>=0&&a[newer]>c[newer]){available=mac?release.macVersion:release.version;b.textContent='↻ Atualizar '+available;b.title='Nova versão '+available+' disponível; salve e atualize';b.setAttribute('aria-label','Atualizar Logos para '+available);}}catch{}finally{checking=false}}b.onclick=async()=>{if(!save()){alert('Não foi possível salvar. Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{await Promise.race([(async()=>{const reg=await registration;if(reg)await reg.update();await check()})(),new Promise(resolve=>setTimeout(resolve,3000))])}catch{}const u=new URL('./index.html',location.href);if(document.documentElement.classList.contains('logos-ipad'))u.searchParams.set('edition','ipad');else if(mac&&new URLSearchParams(location.search).get('edition')==='mac')u.searchParams.set('edition','mac');u.searchParams.set('refresh',Date.now().toString());location.replace(u.href)};check();window.addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});})();</script><style id="logos7214-title">@media screen{
 body.logos726-desktop>header{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(150px,38%) minmax(0,1fr);align-items:center;column-gap:12px!important}
 body.logos726-desktop>header #logos728-brand{grid-column:1;justify-self:start}
 body.logos726-desktop>header #name{grid-column:2;justify-self:center;width:100%!important;min-width:0!important;max-width:100%!important;text-align:center!important;padding:3px 8px!important;border-radius:5px;background:transparent;color:white!important;text-overflow:ellipsis}
@@ -1672,8 +1773,8 @@ html.logos-ipad body #logos717-modes button{min-height:30px!important;padding:3p
   if(!document.documentElement.classList.contains('logos-mac73'))return;
   const workspace=document.querySelector('main.workspace'), footer=document.querySelector('footer');
   const brand=document.getElementById('logos714-credit');
-  document.title='Logos Edition — Mac 7.3.18';
-  if(brand){brand.textContent='Logos Edition · 7.3.18 Mac β · por Fúlvio Leite';brand.title='Logos Mac 7.3.18 beta — Por Fúlvio Leite'}
+  document.title='Logos Edition — Mac 7.3.19';
+  if(brand){brand.textContent='Logos Edition · 7.3.19 Mac β · por Fúlvio Leite';brand.title='Logos Mac 7.3.19 beta — Por Fúlvio Leite'}
   const pdfButton=document.querySelector('#quick [aria-label="Salvar em PDF"]');if(pdfButton)pdfButton.title='Salvar em PDF pela janela de impressão do macOS';
   const zoomControl=document.getElementById('zoom');
   zoomControl.setAttribute('aria-label','Zoom da folha (50 a 200 por cento)');
@@ -2068,8 +2169,8 @@ html.logos-ipad:not(.logos-mac73) body > footer #status{max-width:130px;text-ove
  if(!document.documentElement.matches('.logos-ipad:not(.logos-mac73)'))return;
  const header=document.querySelector('body > header'),update=$('update703'),credit=$('logos714-credit');
  header.prepend(update);
- document.title='Logos Edition — iPad 7.2.64';
- credit.textContent='Logos Edition · 7.2.64 iPad β · por Fúlvio Leite';credit.title='Logos iPad 7.2.64 Beta — Por Fúlvio Leite';
+ document.title='Logos Edition — iPad 7.2.65';
+ credit.textContent='Logos Edition · 7.2.65 iPad β · por Fúlvio Leite';credit.title='Logos iPad 7.2.65 Beta — Por Fúlvio Leite';
  const control=$('zoom'),workspace=document.querySelector('main.workspace');
  control.title='Zoom da folha; as barras permanecem fixas';control.setAttribute('aria-label','Zoom da folha (50 a 200 por cento)');
  const reset=document.createElement('button');reset.id='ipad7246-zoom-reset';reset.type='button';reset.textContent='100%';reset.title='Restaurar zoom da folha a 100%';reset.setAttribute('aria-label',reset.title);
@@ -2118,7 +2219,7 @@ html.logos-ipad body main.workspace #paper{overflow-anchor:none!important}
  for(const el of [...footer.children])if(el!==credit&&!zoomParts.includes(el))action.append(el);
  zoomGroup.append($('zoomMinus'),label,$('zoomPlus'),zoomParts[3]);footer.replaceChildren(action,zoomGroup,credit);
  const brand=document.createElement('strong');brand.className='logos7247-brand';brand.textContent='Logos Edition';
- const metadata=document.createElement('small');metadata.className='logos7247-meta';metadata.textContent=(mac?'7.3.18 Mac':'7.2.64 iPad')+' · Fúlvio Leite';
+ const metadata=document.createElement('small');metadata.className='logos7247-meta';metadata.textContent=(mac?'7.3.19 Mac':'7.2.65 iPad')+' · Fúlvio Leite';
  credit.replaceChildren(brand,metadata);credit.title=brand.textContent+' · '+metadata.textContent;credit.setAttribute('aria-label',credit.title);
  window.dispatchEvent(new Event('resize'));
 })();</script><style id="ipad7248-viewport-lock">@media screen{
