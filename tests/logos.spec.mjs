@@ -1024,3 +1024,38 @@ test('Intelligence - análise de clareza local seleciona parágrafo sem modifica
  await mode('Intelligence');await central.click();await expect(dialog).toContainText('Parágrafos extensos');await dialog.getByLabel('Mostrar',{exact:true}).selectOption('Parágrafos extensos');await dialog.getByRole('button',{name:'Ir ao trecho'}).first().click();
  expect(await page.evaluate(()=>getSelection().toString().length)).toBeGreaterThan(500);expect(await paper.textContent()).toBe(previous);expect(errors).toEqual([])
 });
+
+test('Intelligence - perfis de escrita oferecem propostas contextualizadas e protegem citações formatadas',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const paper=page.locator('#paper');
+ await paper.evaluate(el=>{el.innerHTML='<p><strong>Vimos por meio deste informar</strong> que o relatório foi concluído.</p><p>A análise ocorreu por intermédio de entrevistas.</p><p>Nos dias de hoje aprendemos.</p><p>“<em>Voce</em> conhece a excessão”.</p><p>“<b>Vimos por meio deste informar</b> que a obra está pronta”.</p><p>Referência (VOCE, 2020).</p>';el.dispatchEvent(new Event('input',{bubbles:true}))});
+ await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();
+ await page.getByRole('button',{name:'Ortografia e gramática',exact:true}).click();
+ const results=page.locator('#logos718-results'),profile=page.locator('#logos764-profile');
+ await expect(results.locator(':scope > section')).toHaveCount(0);
+ await profile.selectOption('academic');await expect(results.locator(':scope > section')).toHaveCount(1);await expect(results).toContainText('Estilo acadêmico');
+ await profile.selectOption('pastoral');await expect(results.locator(':scope > section')).toHaveCount(1);await expect(results).toContainText('Estilo pastoral');
+ await profile.selectOption('professional');const suggestion=results.locator(':scope > section');await expect(suggestion).toHaveCount(1);await expect(suggestion).toContainText('Estilo profissional');
+ await suggestion.getByText('Comparar no contexto',{exact:true}).click();await expect(suggestion.locator('details')).toHaveAttribute('open','');await expect(suggestion.locator('details')).toContainText('Informamos que o relatório foi concluído.');
+ await suggestion.getByRole('button',{name:'Aplicar',exact:true}).click();await expect(paper.locator('strong')).toHaveText('Informamos');await expect(paper.locator('b')).toHaveText('Vimos por meio deste informar');await expect(paper.locator('em')).toHaveText('Voce');
+ await page.getByRole('button',{name:'Desfazer última',exact:true}).click();await expect(paper.locator('strong')).toHaveText('Vimos por meio deste informar');
+ await results.locator(':scope > section').getByRole('button',{name:'Aplicar',exact:true}).click();
+ await page.getByRole('button',{name:'Concluir',exact:true}).click();await page.reload();
+ await expect(paper.locator('strong')).toHaveText('Informamos');await expect(paper.locator('em')).toHaveText('Voce');expect(errors).toEqual([])
+});
+test('Intelligence - revisão limitada à seleção preserva texto externo e formatação',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ const paper=page.locator('#paper');await paper.evaluate(el=>{el.innerHTML='<p>Voce conhece a excessão. <strong>Voce</strong> escreve.</p><p>Voce pesquisa.</p>';el.dispatchEvent(new Event('input',{bubbles:true}))});
+ await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();
+ await paper.evaluate(el=>{el.focus();const r=document.createRange();r.selectNodeContents(el.querySelector('strong'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r)});
+ await page.waitForFunction(()=>getSelection().toString()==='Voce');
+ await page.getByRole('button',{name:'Ortografia e gramática',exact:true}).click();
+ const results=page.locator('#logos718-results');await page.locator('#logos764-scope').selectOption('selection');await expect(results.locator(':scope > section')).toHaveCount(1);
+ await results.locator(':scope > section').getByRole('button',{name:'Aplicar',exact:true}).click();await expect(paper.locator('strong')).toHaveText('Você');
+ await expect(paper.locator('p').first()).toContainText('Voce conhece a excessão');await expect(paper.locator('p').last()).toHaveText('Voce pesquisa.');
+ await expect(results.locator(':scope > section')).toHaveCount(0);
+ await page.getByRole('button',{name:'Desfazer última',exact:true}).click();await expect(paper.locator('strong')).toHaveText('Voce');await expect(results.locator(':scope > section')).toHaveCount(1);
+ await results.locator(':scope > section').getByRole('button',{name:'Ignorar',exact:true}).click();await expect(results.locator(':scope > section')).toHaveCount(0);await expect(paper.locator('strong')).toHaveText('Voce');
+ await page.getByRole('button',{name:'Concluir',exact:true}).click();
+});
