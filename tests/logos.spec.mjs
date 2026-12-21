@@ -955,3 +955,34 @@ test('iPad paginates nested Word articles, including white backgrounds, without 
  const split=await inspect();expect(split.blocks[1].top).toBeGreaterThanOrEqual(split.pages[1].start+split.top-2);expect(split.html).toBe(manual);
  await page.reload();await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259()?.length||0)).toBe(2);expect(await paper.innerHTML()).toBe(manual);
 });
+
+test('iPad page numbers scroll with their sheets without repainting or oscillating at a boundary',async({page})=>{
+ await page.setViewportSize({width:1194,height:834});await page.goto('http://127.0.0.1:8765/index.html');
+ const paper=page.locator('#paper'),layer=page.locator('#logos-marks684'),status=page.locator('#logos-page683');
+ const content='<article style="background-color:white">'+Array.from({length:105},(_,i)=>'<p>Parágrafo '+i+' para verificar numeração.</p>').join('')+'</article>';
+ await paper.evaluate((p,html)=>{p.innerHTML=html;p.dispatchEvent(new Event('input',{bubbles:true}))},content);
+ await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259()?.length||0)).toBeGreaterThanOrEqual(3);
+ await expect(layer).toHaveCSS('position','absolute');
+ expect(await layer.evaluate(e=>e.parentElement.matches('main.workspace')&&!document.querySelector('#paper').contains(e))).toBe(true);
+ const count=await page.evaluate(()=>window.logosPageLayout7259().length);
+ await expect(layer.locator('span')).toHaveCount(count);
+ const settle=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ const scroll=async(y)=>{await page.evaluate(y=>document.querySelector('main.workspace').scrollTop=y,y);await settle()};
+ const state=()=>page.evaluate(()=>{
+  const w=document.querySelector('main.workspace'),p=logosPaperRect(),l=document.querySelector('#logos-marks684'),first=l.firstElementChild;
+  return {scroll:w.scrollTop,relative:first.getBoundingClientRect().top-p.top,style:first.getAttribute('style'),count:l.childElementCount,boundary:w.scrollTop+p.top-w.getBoundingClientRect().top+window.logosPageLayout7259()[1].start*p.width/(dimensions()[0]*cm)};
+ });
+ for(const zoom of [100,150,200]){
+  await page.locator('#zoom').evaluate((z,v)=>{z.value=v;z.dispatchEvent(new Event('input',{bubbles:true}))},zoom);await expect(paper).toHaveCSS('zoom',String(zoom/100));await settle();
+  await scroll(0);await page.waitForTimeout(100);
+  const before=await state();await page.evaluate(()=>{window.testMarks7261=[...document.querySelector('#logos-marks684').children]});
+  for(const delta of [150,300,600,300,100,0]){await scroll(delta);const now=await state();expect(now.count).toBe(count);expect(now.style).toBe(before.style);expect(Math.abs(now.relative-before.relative)).toBeLessThan(2);expect(await page.evaluate(()=>window.testMarks7261.every((m,i)=>m===document.querySelector('#logos-marks684').children[i]))).toBe(true)}
+  const edge=(await state()).boundary;
+  await scroll(edge-50);await expect(status).toContainText('Página 1 de');
+  for(const delta of [-6,6,-4,5]){await scroll(edge+delta);await expect(status).toContainText('Página 1 de')}
+  await scroll(edge+50);await expect(status).toContainText('Página 2 de');
+  for(const delta of [6,-6,4,-5]){await scroll(edge+delta);await expect(status).toContainText('Página 2 de')}
+  await scroll(edge-50);await expect(status).toContainText('Página 1 de');
+ }
+ expect(await paper.innerHTML()).toBe(content);
+});
