@@ -941,7 +941,7 @@ test('iPad paginates nested Word articles, including white backgrounds, without 
  await add(content);
  await expect(page.locator('#engine710-toggle')).toHaveAttribute('aria-pressed','true');
  await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259()?.length||0)).toBeGreaterThanOrEqual(3);
- const m=await inspect();expect(m.html).toBe(content);expect(m.overlay).toContain('linear-gradient');expect(m.overlay).toContain('transparent');expect(m.overlay).toContain('rgb(217, 226, 236)');expect(m.pointer).toBe('none');
+ const m=await inspect();expect(m.html).toBe(content);expect(m.overlay).toContain('linear-gradient');expect(m.overlay).toMatch(/transparent|rgba\(0, 0, 0, 0\)/);expect(m.overlay).toContain('rgb(217, 226, 236)');expect(m.pointer).toBe('none');
  for(let i=0;i<m.pages.length;i++){expect(m.pages[i].height).toBeCloseTo(m.height,0);if(i)expect(m.pages[i].start-m.pages[i-1].start-m.pages[i-1].height).toBeCloseTo(20,0)}
  for(const b of m.blocks)expect(m.pages.some(a=>b.top>=a.start+m.top-2&&b.bottom<=a.start+a.height-m.bottom+2)).toBe(true);
  await expect(page.locator('#logos-page683')).toContainText('de '+m.pages.length);
