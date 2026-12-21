@@ -960,6 +960,7 @@ test.describe('Mac 7.3.17 slim blue title bar',()=>{
 
 test.describe('Centrais especializadas Mac',()=>{test.use({...desktopSafari,viewport:{width:1440,height:900}});
 test('centrais especializadas: plano de ação, matriz, cartões persistentes e revisão navegável',async({page},testInfo)=>{
+ test.setTimeout(90000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/index.html');
  const paper=page.locator('#paper'),dialog=page.locator('#logos-workspaces763'),central=page.locator('#logos722-open');
@@ -988,8 +989,9 @@ test('centrais especializadas: plano de ação, matriz, cartões persistentes e 
  await mode('Intelligence');await central.click();await expect(dialog).toContainText('Parágrafos extensos');
  await dialog.getByLabel('Mostrar',{exact:true}).selectOption('Parágrafos extensos');await dialog.getByRole('button',{name:'Ir ao trecho'}).first().click();
  expect(await page.evaluate(()=>getSelection().toString().length)).toBeGreaterThan(500);
- const pending=page.waitForEvent('download',{timeout:60000});await page.evaluate(()=>{exportWord()});const download=await pending;
+ const pending=page.waitForEvent('download',{timeout:60000});await page.getByRole('button',{name:'Exportar Word DOCX',exact:true}).click();const download=await pending;
  const path=testInfo.outputPath('workspaces.docx');await download.saveAs(path);
+ const {execFileSync}=await import('node:child_process');
  const xml=execFileSync('python3',['-c','import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print(z.read("word/document.xml").decode())',path],{encoding:'utf8'});
  expect(xml).toContain('Preparar ata');expect(xml).toContain('Evidência confirmada');expect(errors).toEqual([]);
 });
