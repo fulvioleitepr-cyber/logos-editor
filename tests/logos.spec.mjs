@@ -173,23 +173,26 @@ test('local IndexedDB recovery stores current draft',async({page})=>{
  await expect.poll(()=>page.evaluate(()=>new Promise((resolve,reject)=>{const req=indexedDB.open('logos-recovery-v1',2);req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result;const q=db.transaction('snapshots','readonly').objectStore('snapshots').getAll();q.onsuccess=()=>{db.close();resolve(q.result.some(x=>x.draft.html.includes('Rascunho de recuperação')))};q.onerror=()=>reject(q.error)}}))).toBe(true);
 });
 
-test('experimental pagination creates multiple sheets without changing saved HTML',async({page})=>{
+test('automatic iPad pagination creates multiple sheets without changing saved HTML',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.locator('#paper').evaluate(el=>{el.innerHTML=Array.from({length:90},(_,i)=>'<p>Parágrafo '+i+' de teste da paginação.</p>').join('');el.dispatchEvent(new Event('input',{bubbles:true}));});
  const before=await page.locator('#paper').innerHTML();
- await page.locator('#engine710-toggle').click();
+ await expect(page.locator('#engine710-toggle')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#engine710-info')).toHaveText(/^[2-9][0-9]* folha/);
  expect(await page.locator('#paper').innerHTML()).toBe(before);
  await page.locator('#engine710-toggle').click();
+ await expect(page.locator('body')).not.toHaveClass(/engine710-active/);
  expect(await page.locator('#paper').innerHTML()).toBe(before);
  await page.reload();
  expect(await page.locator('#paper').innerHTML()).toBe(before);
+ await expect(page.locator('#engine710-toggle')).toHaveAttribute('aria-pressed','false');
+ await page.locator('#engine710-toggle').click();await expect(page.locator('body')).toHaveClass(/engine710-active/);
 });
 
-test('Beta pagination spacing is suspended for export and restored afterward',async({page})=>{
+test('Automatic pagination spacing is suspended for export and restored afterward',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.locator('#paper').evaluate(el=>{el.innerHTML=Array.from({length:90},(_,i)=>'<p>Parágrafo '+i+' de homologação.</p>').join('');el.dispatchEvent(new Event('input',{bubbles:true}));});
- await page.locator('#engine710-toggle').click();
+ await expect(page.locator('#engine710-toggle')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#engine710-info')).toHaveText(/^[2-9][0-9]* folha/);
  await page.evaluate(()=>{window.testResume=window.logosSuspendPagination()});
  await expect(page.locator('body')).not.toHaveClass(/engine710-active/);
@@ -888,4 +891,38 @@ test('iPad keeps just one Academic entry and Exibir retains its tools',async({pa
  await expect(page.locator('#logos717-modes [data-mode="Professional"]')).toHaveAttribute('aria-pressed','true');
  await academic.click();await expect(academic).toHaveAttribute('aria-pressed','true');
  await expect(page.getByRole('button',{name:'Cadastrar fonte ABNT',exact:true})).toBeVisible();
+});
+
+test('iPad paged editor separates A4 sheets automatically, with manual breaks, zoom and unchanged saved document',async({page})=>{
+ await page.setViewportSize({width:1194,height:834});await page.goto('http://127.0.0.1:8765/index.html');
+ const paper=page.locator('#paper'),add=async html=>{await paper.evaluate((p,html)=>{p.innerHTML=html;p.dispatchEvent(new Event('input',{bubbles:true}))},html)};
+ const inspect=()=>page.evaluate(()=>{
+  const p=document.querySelector('#paper'),pages=window.logosPageLayout7259(),r=p.getBoundingClientRect(),factor=r.width/p.offsetWidth,cs=getComputedStyle(p);
+  const blocks=[...p.children].filter(x=>!x.hasAttribute('data-page-break')).map(x=>{const a=x.getBoundingClientRect();return {top:(a.top-r.top)/factor,bottom:(a.bottom-r.top)/factor}});
+  return {pages,blocks,bg:cs.backgroundImage,height:dimensions()[1]*cm,top:parseFloat(cs.paddingTop),bottom:parseFloat(cs.paddingBottom),content:p.innerHTML};
+ });
+ const content=Array.from({length:105},(_,i)=>'<p>Parágrafo '+i+' com texto de teste e <strong>formatação</strong>.</p>').join('');
+ await add(content);await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259()?.length||0)).toBeGreaterThanOrEqual(3);
+ let layout=await inspect();const count=layout.pages.length;expect(layout.bg).toContain('linear-gradient');
+ expect(layout.content).toBe(content);
+ for(let i=0;i<count;i++){expect(layout.pages[i].height).toBeCloseTo(layout.height,0);if(i)expect(layout.pages[i].start-layout.pages[i-1].start-layout.pages[i-1].height).toBeCloseTo(20,0)}
+ for(const b of layout.blocks)expect(layout.pages.some(a=>b.top>=a.start+layout.top-2&&b.bottom<=a.start+a.height-layout.bottom+2)).toBe(true);
+ await expect(page.locator('#logos-page683')).toContainText('de '+count);
+ for(const zoom of [100,150,200]){await page.locator('#zoom').evaluate((z,v)=>{z.value=v;z.dispatchEvent(new Event('input',{bubbles:true}))},zoom);await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259()?.length||0)).toBe(count);await expect(paper).toHaveCSS('zoom',String(zoom/100))}
+ const manual='<p>Primeira folha.</p><div data-page-break="1" style="height:0"></div><p>Segunda folha.</p>';
+ await add(manual);await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259()?.length||0)).toBe(2);
+ layout=await inspect();expect(layout.blocks[1].top).toBeGreaterThanOrEqual(layout.pages[1].start+layout.top-2);expect(layout.content).toBe(manual);
+ await page.locator('#logos725-orientation').selectOption('Paisagem');
+ await expect.poll(async()=>{const m=await inspect();return Math.abs(m.pages[0].height-m.height)}).toBeLessThan(2);
+ expect(await paper.innerHTML()).toBe(manual);await page.reload();await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259()?.length||0)).toBe(2);expect(await paper.innerHTML()).toBe(manual);
+});
+test('iPad paged editor preserves a very long indivisible block and resumes normal separation',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/index.html');
+ const paper=page.locator('#paper'),content='<p>'+('Parágrafo extenso preservado. '.repeat(350))+'</p>'+Array.from({length:70},(_,i)=>'<p>Trecho '+i+'</p>').join('');
+ await paper.evaluate((p,html)=>{p.innerHTML=html;p.dispatchEvent(new Event('input',{bubbles:true}))},content);
+ await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259()?.length||0)).toBeGreaterThan(1);
+ const result=await page.evaluate(()=>({pages:window.logosPageLayout7259(),height:dimensions()[1]*cm,html:p.innerHTML}));
+ expect(result.pages[0].height).toBeGreaterThan(result.height);
+ expect(result.pages.slice(1).some(a=>Math.abs(a.height-result.height)<2)).toBe(true);
+ await expect(page.locator('#engine710-info')).toContainText('bloco extenso preservado');expect(result.html).toBe(content);
 });
