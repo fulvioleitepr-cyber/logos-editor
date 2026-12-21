@@ -504,7 +504,7 @@ body.nav683-open .workspace{margin-left:136px!important}
 const font=$('fontbar');const more=font.querySelector('[data-original-label="Mais"]');if(more){more.title='Mais: tachado, sobrescrito, subscrito e limpar formatação';more.setAttribute('aria-label',more.title)}
 const resetBusy=()=>{toolbarBusy=false};document.addEventListener('pointercancel',resetBusy,true);window.addEventListener('blur',resetBusy);
 const original=renderTools;renderTools=function(){original();if(currentMenu==='Academico')Array.from(t.querySelectorAll('button')).filter(b=>b.textContent==='Nota numerada').forEach(b=>b.remove());};renderTools();
-const footer=document.querySelector('footer');const state=document.createElement('span');state.id='logos714-credit';state.textContent='por Fúlvio Leite · 7.2.63 β';state.title='Logos 7.2.63 Beta · Fulvio Leite';state.style.cssText='font-size:10px;white-space:nowrap;color:#52627a';footer.append(state);
+const footer=document.querySelector('footer');const state=document.createElement('span');state.id='logos714-credit';state.textContent='por Fúlvio Leite · 7.2.64 β';state.title='Logos 7.2.64 Beta · Fulvio Leite';state.style.cssText='font-size:10px;white-space:nowrap;color:#52627a';footer.append(state);
 const notesButton=$('logos-note683');if(notesButton)notesButton.title='Inserir nota de rodapé (exportação Word nativa)';
 })();
 </script><style id="proof691-style">@media screen{
@@ -1227,8 +1227,24 @@ return report
 menus.Study=function(){btn('Anotações de estudo',notes);btn('Fichamento',reading);btn('Roteiro de resumo',outline);btn('Plano de estudo',plan)};
 
 function proofread718(selected=null){if(!(selected instanceof Set))selected=null;
-show('Revisão de português','Revisão local de português brasileiro. Sugestões pontuais de ortografia, acentuação, pontuação, concordância e construções frequentes. Confira o contexto antes de aplicar. Não substitui uma revisão linguística completa.');
+// Capture the selection before opening a modal: WebKit makes the editor inert while the dialog is open.
+const current=getSelection();const held=current.rangeCount&&!current.isCollapsed&&p.contains(current.getRangeAt(0).commonAncestorContainer)?current.getRangeAt(0).cloneRange():(range?.cloneRange()||null);
+const bounds=new Map();
+if(held&&!held.collapsed&&p.contains(held.commonAncestorContainer)){
+ const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
+ while(w.nextNode()){const n=w.currentNode;try{if(!held.intersectsNode(n))continue;const a=held.startContainer===n?held.startOffset:0,b=held.endContainer===n?held.endOffset:n.length;if(b>a)bounds.set(n,{start:a,end:b})}catch{}}
+}
+show('Revisão de português','Revisão local de português brasileiro. Confira cada proposta antes de aplicar. Os perfis oferecem sugestões de estilo por regras, não uma análise semântica por IA. Nenhum texto é enviado a serviços externos.');
 p.lang='pt-BR';p.spellcheck=true;
+const options=node('div');options.id='logos764-options';
+options.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0';
+function chooser(label,items,id){const l=node('label',label);const x=node('select');x.id=id;x.setAttribute('aria-label',label);for(const [value,title] of items)x.add(new Option(title,value));l.append(x);options.append(l);x.style.cssText='font-size:16px;box-sizing:border-box;width:100%;min-height:40px;display:block;margin-top:4px';return x}
+const scope=chooser('Escopo da revisão',[['document','Documento inteiro'],['selection','Somente trecho selecionado']],'logos764-scope');
+scope.options[1].disabled=!bounds.size;
+const profile=chooser('Perfil de escrita',[['standard','Norma-padrão'],['academic','Acadêmico'],['professional','Profissional'],['pastoral','Pastoral']],'logos764-profile');
+const notice=node('small',bounds.size?'Trecho selecionado disponível. Escolha o escopo.':'Para revisar apenas um trecho, selecione o texto antes de abrir o corretor.');notice.style.cssText='display:block;line-height:1.4;margin-bottom:8px;';
+if(!selected){dialog.append(options,notice);scope.onchange=()=>render();profile.onchange=()=>render()}
+else{scope.value='document';profile.value='standard'}
 const rules=[
 ['Ortografia',/\b(?:excessão|excessões)\b/giu,m=>m.toLowerCase().endsWith('ões')?'exceções':'exceção','A grafia correta é exceção.'],
 ['Ortografia',/\b(?:concerteza|derrepente|apartir)\b/giu,m=>({'concerteza':'com certeza','derrepente':'de repente','apartir':'a partir'})[m.toLowerCase()],'Confira a separação das palavras.'],
@@ -1247,11 +1263,71 @@ const rules=[
 ['Regência',/(?<![\p{L}\p{M}])(?:em\s+relação\s+ao\s+qual|independente\s+de)(?![\p{L}\p{M}])/giu,m=>m.toLowerCase().startsWith('independente')?'independentemente de':m,'Na função adverbial, considere independentemente de. Confira o contexto.'],
 ['Repetição',/(?<![\p{L}])([\p{L}]{2,})[ \t]+\1(?![\p{L}])/giu,m=>m.split(/\s+/)[0],'Possível repetição involuntária.']
 ];
-const rejected=new WeakMap();let applied=0;const history=[];const panel=node('div');panel.id='logos718-results';dialog.append(panel);const footer=node('div');footer.className='logos717-actions';const refresh=node('button','Reanalisar');refresh.type='button';refresh.onclick=render;const done=node('button','Concluir');done.type='button';done.onclick=close;const undo=node('button','Desfazer última');undo.type='button';undo.disabled=true;undo.onclick=()=>{const entry=history.at(-1);if(!entry)return;if(!p.contains(entry.node)||entry.node.nodeValue!==entry.after){alert('O trecho foi alterado. Não é possível desfazer com segurança.');return}entry.node.nodeValue=entry.before;if(!save()){entry.node.nodeValue=entry.after;save();alert('Não foi possível salvar.');return}history.pop();applied--;undo.disabled=!history.length;p.dispatchEvent(new Event('input',{bubbles:true}));render()};if(selected){const back=node('button','Alterar critérios');back.type='button';back.onclick=checklist;footer.append(back)}footer.append(refresh,undo,done);dialog.append(footer);
+// Each suggestion is confined to one text node, guaranteeing that inline formatting is preserved.
+rules.push(['Ortografia',/(?<![\p{L}\p{M}])(?:seje|esteje|analizar|paralizar|comprienção|privilejio|empecílio)(?![\p{L}\p{M}])/giu,m=>({'seje':'seja','esteje':'esteja','analizar':'analisar','paralizar':'paralisar','comprienção':'compreensão','privilejio':'privilégio','empecílio':'empecilho'})[m.toLowerCase()],'Confira a grafia no português-padrão.']);
+const styles=[
+ ['Clareza e concisão',/(?<![\p{L}\p{M}])(?:com\s+o\s+objetivo\s+de|com\s+o\s+propósito\s+de|com\s+a\s+finalidade\s+de|em\s+razão\s+do\s+fato\s+de\s+que|devido\s+ao\s+fato\s+de\s+que)(?![\p{L}\p{M}])/giu,m=>({'com o objetivo de':'para','com o propósito de':'para','com a finalidade de':'para','em razão do fato de que':'porque','devido ao fato de que':'porque'})[m.toLowerCase().replace(/\s+/g,' ')],'Possível redução de uma locução. Preserve a ênfase pretendida pelo autor.'],
+ ['Clareza e concisão',/(?<![\p{L}\p{M}])(?:no\s+que\s+diz\s+respeito\s+a|no\s+que\s+se\s+refere\s+a)(?![\p{L}\p{M}])/giu,()=> 'quanto a','Uma formulação mais direta pode ajudar; confira a regência e o contexto.']
+];
+const genre={
+ academic:[
+ ['Estilo acadêmico',/(?<![\p{L}\p{M}])(?:por\s+intermédio\s+de|a\s+partir\s+dos\s+resultados\s+obtidos)(?![\p{L}\p{M}])/giu,m=>({'por intermédio de':'por meio de','a partir dos resultados obtidos':'com base nos resultados'})[m.toLowerCase().replace(/\s+/g,' ')],'Prefira uma formulação direta se não houver distinção metodológica relevante.']
+ ],
+ professional:[
+ ['Estilo profissional',/(?<![\p{L}\p{M}])(?:vimos\s+por\s+meio\s+deste\s+informar|venho\s+por\s+meio\s+deste\s+informar|informamos\s+por\s+meio\s+deste\s+que)(?![\p{L}\p{M}])/giu,m=>({'vimos por meio deste informar':'informamos','venho por meio deste informar':'informo','informamos por meio deste que':'informamos que'})[m.toLowerCase().replace(/\s+/g,' ')],'Abertura mais direta para uma comunicação institucional. Confira se o grau de formalidade é adequado.']
+ ],
+ pastoral:[
+ ['Estilo pastoral',/(?<![\p{L}\p{M}])(?:nos\s+dias\s+de\s+hoje|em\s+todo\s+e\s+qualquer\s+momento)(?![\p{L}\p{M}])/giu,m=>({'nos dias de hoje':'hoje','em todo e qualquer momento':'a todo momento'})[m.toLowerCase().replace(/\s+/g,' ')],'Sugestão de concisão para leitura em voz alta. Confirme se a ênfase pastoral permanece.']
+ ]
+};
+const rejected=new WeakMap();let applied=0,ignored=0;const history=[];const panel=node('div');panel.id='logos718-results';dialog.append(panel);const footer=node('div');footer.className='logos717-actions';const refresh=node('button','Reanalisar');refresh.type='button';refresh.onclick=render;const done=node('button','Concluir');done.type='button';done.onclick=close;const undo=node('button','Desfazer última');undo.type='button';undo.disabled=true;undo.onclick=()=>{const entry=history.at(-1);if(!entry)return;if(!p.contains(entry.node)||entry.node.nodeValue!==entry.after){alert('O trecho foi alterado. Não é possível desfazer com segurança.');return}entry.node.nodeValue=entry.before;if(!save()){entry.node.nodeValue=entry.after;save();alert('Não foi possível salvar.');return}history.pop();if(entry.bounds)bounds.set(entry.node,entry.bounds);applied--;undo.disabled=!history.length;p.dispatchEvent(new Event('input',{bubbles:true}));render()};if(selected){const back=node('button','Alterar critérios');back.type='button';back.onclick=checklist;footer.append(back)}footer.append(refresh,undo,done);dialog.append(footer);
 function matchCase(a,b){if(!b)return b;if(a===a.toUpperCase()&&a!==a.toLowerCase())return b.toUpperCase();if(/^\p{Lu}/u.test(a))return b.charAt(0).toUpperCase()+b.slice(1);return b}
-function scan(){const out=[];const walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const textNode=walker.currentNode,host=textNode.parentElement;if(!host||host.closest('script,style,code,pre,blockquote,q,[data-note],[data-logos-reference],[data-logos-citation715],[data-logos-source715],[data-logos-toc],a,[contenteditable="false"]'))continue;const original=textNode.nodeValue||'';const protectedRanges=[...original.matchAll(/“[^”]*”|«[^»]*»|"[^"\n]*"|https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[\p{L}]{2,}/gu)].map(m=>[m.index,m.index+m[0].length]);for(const [kind,pattern,fix,reason] of rules){if(selected&&!selected.has(kind))continue;pattern.lastIndex=0;for(const m of original.matchAll(pattern)){if(protectedRanges.some(([a,b])=>m.index<b&&m.index+m[0].length>a))continue;const before=m[0],after=matchCase(before,fix(before));if(!after||before===after)continue;const key=m.index+':'+before+':'+after;if(rejected.get(textNode)?.has(key))continue;if(out.some(x=>x.textNode===textNode&&m.index<x.end&&m.index+before.length>x.start))continue;out.push({textNode,start:m.index,end:m.index+before.length,before,after,kind,reason,key,original});if(out.length>=100)return out}}}return out}
-function render(){panel.replaceChildren();const hits=scan();const status=node('p',hits.length+' sugestão(ões) nesta análise · '+applied+' aplicada(s).');status.id='logos718-status';panel.append(status);if(selected)panel.append(checklistReport7110(selected));if(!hits.length){panel.append(node('p','Nenhum problema identificado pelas regras disponíveis. Isso não garante que o texto esteja livre de erros.'));return}
-for(const hit of hits){const card=node('section');card.style.cssText='border:1px solid #d4deec;border-radius:9px;padding:10px;margin:8px 0';const category=node('strong',hit.kind);category.style.cssText='font-size:12px;color:#52627a';const before=node('p',hit.before);before.style.cssText='color:#9f2525;text-decoration:line-through;margin:5px 0;white-space:pre-wrap';const after=node('p',hit.after);after.style.cssText='color:#176b40;font-weight:600;margin:5px 0;white-space:pre-wrap';const context=node('p','Contexto: '+hit.original.slice(Math.max(0,hit.start-42),Math.min(hit.original.length,hit.end+42)));context.style.cssText='color:#52627a;font-size:12px;overflow-wrap:anywhere';const hint=node('p',hit.reason);hint.style.margin='5px 0';const accept=node('button','Aplicar');accept.type='button';accept.onclick=()=>{if(!p.contains(hit.textNode)||hit.textNode.nodeValue!==hit.original){render();return}const previous=hit.textNode.nodeValue;hit.textNode.replaceData(hit.start,hit.end-hit.start,hit.after);if(!save()){hit.textNode.nodeValue=previous;save();alert('Não foi possível salvar a correção. O trecho foi restaurado.');render();return}history.push({node:hit.textNode,before:previous,after:hit.textNode.nodeValue});undo.disabled=false;applied++;p.dispatchEvent(new Event('input',{bubbles:true}));render()};const ignore=node('button','Ignorar');ignore.type='button';ignore.onclick=()=>{let keys=rejected.get(hit.textNode);if(!keys){keys=new Set();rejected.set(hit.textNode,keys)}keys.add(hit.key);render()};card.append(category,before,after,context,hint,accept,ignore);panel.append(card)}
+function contextGroups(){
+ const groups=new Map(),entries=[];
+ const walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
+ while(walker.nextNode()){
+  const n=walker.currentNode,host=n.parentElement;if(!host)continue;
+  const block=host.closest('p,li,h1,h2,h3,h4,h5,h6,td,th,div,blockquote,pre')||p;
+  let g=groups.get(block);if(!g){g={text:'',protected:[]};groups.set(block,g)}
+  const base=g.text.length;g.text+=n.nodeValue||'';entries.push({n,host,g,base});
+ }
+ for(const g of groups.values()){
+  // Protect literal quotations even when the quote spans several inline DOM nodes.
+  const rx=/“[^”]*(?:”|$)|«[^»]*(?:»|$)|‘[^’]*(?:’|$)|"[^"\n]*(?:"|$)|https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[\p{L}]{2,}|\([^()\n]*\b(?:1[5-9]\d{2}|20\d{2}|21\d{2})[a-z]?[^()\n]*\)/gu;
+  g.protected=[...g.text.matchAll(rx)].map(m=>[m.index,m.index+m[0].length]);
+ }
+ return entries
+}
+function scan(){const out=[];const activeRules=profile.value==='standard'?rules:[...rules,...styles,...(genre[profile.value]||[])];
+ for(const {n:textNode,host,g,base} of contextGroups()){
+  if(host.closest('script,style,code,pre,blockquote,q,[data-note],[data-logos-reference],[data-logos-citation715],[data-logos-source715],[data-logos-refs715],[data-logos-toc],a,[contenteditable="false"]'))continue;
+  const original=textNode.nodeValue||'',limit=bounds.get(textNode);if(scope.value==='selection'&&!limit)continue;
+  for(const [kind,pattern,fix,reason] of activeRules){
+   if(selected&&!selected.has(kind))continue;pattern.lastIndex=0;
+   for(const m of original.matchAll(pattern)){
+    const start=m.index,end=start+m[0].length;
+    if(scope.value==='selection'&&(start<limit.start||end>limit.end))continue;
+    if(g.protected.some(([a,b])=>base+start<b&&base+end>a))continue;
+    const before=m[0],replacement=fix(before);if(!replacement)continue;const after=matchCase(before,replacement);if(before===after)continue;
+    const key=start+':'+before+':'+after;if(rejected.get(textNode)?.has(key))continue;
+    if(out.some(q=>q.textNode===textNode&&start<q.end&&end>q.start))continue;
+    const absolute=base+start,from=Math.max(0,absolute-110),to=Math.min(g.text.length,base+end+110);
+    const prefix=(from>0?'…':'')+g.text.slice(from,absolute),suffix=g.text.slice(base+end,to)+(to<g.text.length?'…':'');
+    out.push({textNode,start,end,before,after,kind,reason,key,original,prefix,suffix});if(out.length>=100)return out;
+   }
+  }
+ }
+ return out
+}
+function adjustScope(n,start,end,length){
+ const b=bounds.get(n);if(!b)return;
+ const delta=length-(end-start),pos=v=>v<=start?v:v>=end?v+delta:start+Math.min(v-start,length);
+ bounds.set(n,{start:pos(b.start),end:pos(b.end)})
+}
+function render(){panel.replaceChildren();const hits=scan();const status=node('p',(hits.length===100?'100 ou mais':hits.length)+' sugestão(ões) nesta análise · '+applied+' aplicada(s) · '+ignored+' ignorada(s).');status.id='logos718-status';panel.append(status);if(selected)panel.append(checklistReport7110(selected));if(!hits.length){panel.append(node('p','Nenhum problema identificado pelas regras disponíveis. Isso não garante que o texto esteja livre de erros.'));return}
+for(const hit of hits){const card=node('section');card.style.cssText='border:1px solid #d4deec;border-radius:9px;padding:10px;margin:8px 0';const category=node('strong',hit.kind);category.style.cssText='font-size:12px;color:#52627a';const before=node('p',hit.before);before.style.cssText='color:#9f2525;text-decoration:line-through;margin:5px 0;white-space:pre-wrap';const after=node('p',hit.after);after.style.cssText='color:#176b40;font-weight:600;margin:5px 0;white-space:pre-wrap';const context=node('p','Contexto: '+hit.prefix+hit.before+hit.suffix);context.style.cssText='color:#52627a;font-size:12px;overflow-wrap:anywhere';const hint=node('p',hit.reason);hint.style.margin='5px 0';const comparison=node('details');comparison.style.cssText='margin:8px 0;border:1px solid #d4deec;border-radius:6px;padding:7px';comparison.append(node('summary','Comparar no contexto'));
+function preview(label,value,color){const box=node('div');box.style.cssText='padding:6px 0;overflow-wrap:anywhere;white-space:pre-wrap';const tag=node('strong',label+': ');tag.style.color='#52627a';const mark=node('span',value);mark.style.cssText='background:'+color+';font-weight:600';box.append(tag,document.createTextNode(hit.prefix),mark,document.createTextNode(hit.suffix));comparison.append(box)}
+preview('Original',hit.before,'#ffebea');preview('Proposta',hit.after,'#e8f4e9');const accept=node('button','Aplicar');accept.type='button';accept.onclick=()=>{if(!p.contains(hit.textNode)||hit.textNode.nodeValue!==hit.original){render();return}const previous=hit.textNode.nodeValue,oldBounds=bounds.get(hit.textNode);hit.textNode.replaceData(hit.start,hit.end-hit.start,hit.after);if(!save()){hit.textNode.nodeValue=previous;save();alert('Não foi possível salvar a correção. O trecho foi restaurado.');render();return}history.push({node:hit.textNode,before:previous,after:hit.textNode.nodeValue,bounds:oldBounds});adjustScope(hit.textNode,hit.start,hit.end,hit.after.length);undo.disabled=false;applied++;p.dispatchEvent(new Event('input',{bubbles:true}));render()};const ignore=node('button','Ignorar');ignore.type='button';ignore.onclick=()=>{let keys=rejected.get(hit.textNode);if(!keys){keys=new Set();rejected.set(hit.textNode,keys)}keys.add(hit.key);ignored++;render()};card.append(category,before,after,context,hint,comparison,accept,ignore);panel.append(card)}
 }
 render();
 }
@@ -1432,7 +1508,7 @@ body.logos726-desktop.logos7211-reading main.workspace{margin-left:0!important;m
 body.logos726-desktop.logos7211-reading #logos7211-view{background:#e1e8f2!important}
 }@media print{#logos7211-view{display:none!important}}</style>
 <script id="logos7211-script">(()=>{const b=document.createElement('button');b.id='logos7211-view';b.type='button';b.textContent='Só documento';b.title='Recolher os dois painéis laterais sem alterar o documento';b.setAttribute('aria-pressed','false');document.querySelector('footer').insertBefore(b,$('focusMode'));b.onclick=()=>{const on=document.body.classList.toggle('logos7211-reading');b.textContent=on?'Mostrar painéis':'Só documento';b.setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('resize'))};})();</script>
-<script id="logos7212-update">(()=>{const b=$('update703');b.title='Buscar atualização do Logos';b.onclick=async()=>{if(!save()){alert('Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();}catch{}const url=new URL('./index.html',location.href);url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};})();</script><script id="logos7213-release">(()=>{const mac=document.documentElement.classList.contains('logos-mac73'),version=mac?'7.3.17':'7.2.63',b=$('update703');let available=null,checking=false;const supports='serviceWorker' in navigator&&isSecureContext;const registration=supports?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);b.textContent='↻ Atualizar';b.title='Verificar versão disponível';b.setAttribute('aria-label','Atualizar Logos');async function check(){if(checking||!navigator.onLine)return;checking=true;try{const u=new URL('./release.json',location.href);u.searchParams.set('t',Date.now());const response=await fetch(u,{cache:'no-store'});if(!response.ok)return;const release=await response.json();const a=String((mac?release.macVersion:release.version)||'').split('.').map(Number),c=version.split('.').map(Number);if(a.length!==3||a.some(v=>!Number.isInteger(v)||v<0))return;const newer=a.findIndex((v,i)=>v!==c[i]);if(newer>=0&&a[newer]>c[newer]){available=mac?release.macVersion:release.version;b.textContent='↻ Atualizar '+available;b.title='Nova versão '+available+' disponível; salve e atualize';b.setAttribute('aria-label','Atualizar Logos para '+available);}}catch{}finally{checking=false}}b.onclick=async()=>{if(!save()){alert('Não foi possível salvar. Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{await Promise.race([(async()=>{const reg=await registration;if(reg)await reg.update();await check()})(),new Promise(resolve=>setTimeout(resolve,3000))])}catch{}const u=new URL('./index.html',location.href);if(document.documentElement.classList.contains('logos-ipad'))u.searchParams.set('edition','ipad');else if(mac&&new URLSearchParams(location.search).get('edition')==='mac')u.searchParams.set('edition','mac');u.searchParams.set('refresh',Date.now().toString());location.replace(u.href)};check();window.addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});})();</script><style id="logos7214-title">@media screen{
+<script id="logos7212-update">(()=>{const b=$('update703');b.title='Buscar atualização do Logos';b.onclick=async()=>{if(!save()){alert('Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();}catch{}const url=new URL('./index.html',location.href);url.searchParams.set('refresh',Date.now().toString());location.replace(url.href)};})();</script><script id="logos7213-release">(()=>{const mac=document.documentElement.classList.contains('logos-mac73'),version=mac?'7.3.18':'7.2.64',b=$('update703');let available=null,checking=false;const supports='serviceWorker' in navigator&&isSecureContext;const registration=supports?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);b.textContent='↻ Atualizar';b.title='Verificar versão disponível';b.setAttribute('aria-label','Atualizar Logos');async function check(){if(checking||!navigator.onLine)return;checking=true;try{const u=new URL('./release.json',location.href);u.searchParams.set('t',Date.now());const response=await fetch(u,{cache:'no-store'});if(!response.ok)return;const release=await response.json();const a=String((mac?release.macVersion:release.version)||'').split('.').map(Number),c=version.split('.').map(Number);if(a.length!==3||a.some(v=>!Number.isInteger(v)||v<0))return;const newer=a.findIndex((v,i)=>v!==c[i]);if(newer>=0&&a[newer]>c[newer]){available=mac?release.macVersion:release.version;b.textContent='↻ Atualizar '+available;b.title='Nova versão '+available+' disponível; salve e atualize';b.setAttribute('aria-label','Atualizar Logos para '+available);}}catch{}finally{checking=false}}b.onclick=async()=>{if(!save()){alert('Não foi possível salvar. Exporte uma cópia antes de atualizar.');return}b.disabled=true;s.textContent='Buscando atualização…';try{await Promise.race([(async()=>{const reg=await registration;if(reg)await reg.update();await check()})(),new Promise(resolve=>setTimeout(resolve,3000))])}catch{}const u=new URL('./index.html',location.href);if(document.documentElement.classList.contains('logos-ipad'))u.searchParams.set('edition','ipad');else if(mac&&new URLSearchParams(location.search).get('edition')==='mac')u.searchParams.set('edition','mac');u.searchParams.set('refresh',Date.now().toString());location.replace(u.href)};check();window.addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});})();</script><style id="logos7214-title">@media screen{
 body.logos726-desktop>header{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(150px,38%) minmax(0,1fr);align-items:center;column-gap:12px!important}
 body.logos726-desktop>header #logos728-brand{grid-column:1;justify-self:start}
 body.logos726-desktop>header #name{grid-column:2;justify-self:center;width:100%!important;min-width:0!important;max-width:100%!important;text-align:center!important;padding:3px 8px!important;border-radius:5px;background:transparent;color:white!important;text-overflow:ellipsis}
@@ -1596,8 +1672,8 @@ html.logos-ipad body #logos717-modes button{min-height:30px!important;padding:3p
   if(!document.documentElement.classList.contains('logos-mac73'))return;
   const workspace=document.querySelector('main.workspace'), footer=document.querySelector('footer');
   const brand=document.getElementById('logos714-credit');
-  document.title='Logos Edition — Mac 7.3.17';
-  if(brand){brand.textContent='Logos Edition · 7.3.17 Mac β · por Fúlvio Leite';brand.title='Logos Mac 7.3.17 beta — Por Fúlvio Leite'}
+  document.title='Logos Edition — Mac 7.3.18';
+  if(brand){brand.textContent='Logos Edition · 7.3.18 Mac β · por Fúlvio Leite';brand.title='Logos Mac 7.3.18 beta — Por Fúlvio Leite'}
   const pdfButton=document.querySelector('#quick [aria-label="Salvar em PDF"]');if(pdfButton)pdfButton.title='Salvar em PDF pela janela de impressão do macOS';
   const zoomControl=document.getElementById('zoom');
   zoomControl.setAttribute('aria-label','Zoom da folha (50 a 200 por cento)');
@@ -1992,8 +2068,8 @@ html.logos-ipad:not(.logos-mac73) body > footer #status{max-width:130px;text-ove
  if(!document.documentElement.matches('.logos-ipad:not(.logos-mac73)'))return;
  const header=document.querySelector('body > header'),update=$('update703'),credit=$('logos714-credit');
  header.prepend(update);
- document.title='Logos Edition — iPad 7.2.63';
- credit.textContent='Logos Edition · 7.2.63 iPad β · por Fúlvio Leite';credit.title='Logos iPad 7.2.63 Beta — Por Fúlvio Leite';
+ document.title='Logos Edition — iPad 7.2.64';
+ credit.textContent='Logos Edition · 7.2.64 iPad β · por Fúlvio Leite';credit.title='Logos iPad 7.2.64 Beta — Por Fúlvio Leite';
  const control=$('zoom'),workspace=document.querySelector('main.workspace');
  control.title='Zoom da folha; as barras permanecem fixas';control.setAttribute('aria-label','Zoom da folha (50 a 200 por cento)');
  const reset=document.createElement('button');reset.id='ipad7246-zoom-reset';reset.type='button';reset.textContent='100%';reset.title='Restaurar zoom da folha a 100%';reset.setAttribute('aria-label',reset.title);
@@ -2042,7 +2118,7 @@ html.logos-ipad body main.workspace #paper{overflow-anchor:none!important}
  for(const el of [...footer.children])if(el!==credit&&!zoomParts.includes(el))action.append(el);
  zoomGroup.append($('zoomMinus'),label,$('zoomPlus'),zoomParts[3]);footer.replaceChildren(action,zoomGroup,credit);
  const brand=document.createElement('strong');brand.className='logos7247-brand';brand.textContent='Logos Edition';
- const metadata=document.createElement('small');metadata.className='logos7247-meta';metadata.textContent=(mac?'7.3.17 Mac':'7.2.63 iPad')+' · Fúlvio Leite';
+ const metadata=document.createElement('small');metadata.className='logos7247-meta';metadata.textContent=(mac?'7.3.18 Mac':'7.2.64 iPad')+' · Fúlvio Leite';
  credit.replaceChildren(brand,metadata);credit.title=brand.textContent+' · '+metadata.textContent;credit.setAttribute('aria-label',credit.title);
  window.dispatchEvent(new Event('resize'));
 })();</script><style id="ipad7248-viewport-lock">@media screen{
