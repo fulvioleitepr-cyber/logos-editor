@@ -791,9 +791,9 @@ test.describe('iPad 7.2.60 centered header, visible update and device parity',()
   await page.reload();await expect(page.locator('#name')).toHaveValue('Projeto de pesquisa do iPad')
  });
  test('tapping update saves the document and stays in the iPad edition',async({page})=>{
-  await page.route('**/release.json*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'7.2.60',macVersion:'7.3.16'})}));
+  await page.route('**/release.json*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({version:'7.2.61',macVersion:'7.3.16'})}));
   await page.goto(url+'?edition=ipad');const p=page.locator('#paper'),b=page.locator('#update703');
-  await expect(b).toContainText('7.2.60');await inspectHeader(page);
+  await expect(b).toContainText('7.2.61');await inspectHeader(page);
   await page.locator('#name').fill('Projeto preservado');await p.fill('Texto preservado durante a atualização.');
   await Promise.all([page.waitForURL(/edition=ipad&refresh=/),b.tap()]);
   await expect(page.locator('html')).toHaveClass(/logos-ipad/);await expect(page.locator('#name')).toHaveValue('Projeto preservado');await expect(p).toHaveText('Texto preservado durante a atualização.')
