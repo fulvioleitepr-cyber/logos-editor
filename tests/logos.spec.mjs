@@ -926,3 +926,32 @@ test('iPad paged editor preserves a very long indivisible block and resumes norm
  expect(result.pages.slice(1).some(a=>Math.abs(a.height-result.height)<2)).toBe(true);
  await expect(page.locator('#engine710-info')).toContainText('bloco extenso preservado');expect(result.html).toBe(content);
 });
+
+test('iPad paginates nested Word articles, including white backgrounds, without changing saved HTML',async({page})=>{
+ await page.setViewportSize({width:1194,height:834});
+ await page.addInitScript(()=>localStorage.setItem('logos-ipad-paged-view-v1','continuous'));
+ await page.goto('http://127.0.0.1:8765/index.html');
+ const paper=page.locator('#paper'),add=async html=>{await paper.evaluate((p,html)=>{p.innerHTML=html;p.dispatchEvent(new Event('input',{bubbles:true}))},html)};
+ const content='<article style="background-color:white"><section><div>'+Array.from({length:105},(_,i)=>'<p>Parágrafo importado '+i+' <strong>em negrito</strong>.</p>').join('')+'</div></section></article>';
+ const inspect=()=>page.evaluate(()=>{
+  const p=document.querySelector('#paper'),pages=window.logosPageLayout7259(),r=p.getBoundingClientRect(),scale=r.width/p.offsetWidth,cs=getComputedStyle(p),overlay=getComputedStyle(p,'::after');
+  const blocks=[...p.querySelectorAll('article p')].map(e=>{const a=e.getBoundingClientRect();return {top:(a.top-r.top)/scale,bottom:(a.bottom-r.top)/scale}});
+  return {html:p.innerHTML,pages,height:dimensions()[1]*cm,top:parseFloat(cs.paddingTop),bottom:parseFloat(cs.paddingBottom),overlay:overlay.backgroundImage,pointer:overlay.pointerEvents,blocks};
+ });
+ await add(content);
+ await expect(page.locator('#engine710-toggle')).toHaveAttribute('aria-pressed','true');
+ await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259()?.length||0)).toBeGreaterThanOrEqual(3);
+ const m=await inspect();expect(m.html).toBe(content);expect(m.overlay).toContain('linear-gradient');expect(m.overlay).toContain('transparent');expect(m.overlay).toContain('rgb(217, 226, 236)');expect(m.pointer).toBe('none');
+ for(let i=0;i<m.pages.length;i++){expect(m.pages[i].height).toBeCloseTo(m.height,0);if(i)expect(m.pages[i].start-m.pages[i-1].start-m.pages[i-1].height).toBeCloseTo(20,0)}
+ for(const b of m.blocks)expect(m.pages.some(a=>b.top>=a.start+m.top-2&&b.bottom<=a.start+a.height-m.bottom+2)).toBe(true);
+ await expect(page.locator('#logos-page683')).toContainText('de '+m.pages.length);
+ for(const zoom of [150,200]){
+  await page.locator('#zoom').evaluate((z,v)=>{z.value=v;z.dispatchEvent(new Event('input',{bubbles:true}))},zoom);
+  await expect(paper).toHaveCSS('zoom',String(zoom/100));await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259()?.length||0)).toBe(m.pages.length);
+  expect(await paper.innerHTML()).toBe(content);
+ }
+ const manual='<article style="background-color:white"><p>Primeira folha</p><div data-page-break="1"></div><p>Segunda folha</p></article>';
+ await add(manual);await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259()?.length||0)).toBe(2);
+ const split=await inspect();expect(split.blocks[1].top).toBeGreaterThanOrEqual(split.pages[1].start+split.top-2);expect(split.html).toBe(manual);
+ await page.reload();await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259()?.length||0)).toBe(2);expect(await paper.innerHTML()).toBe(manual);
+});
