@@ -958,41 +958,42 @@ test.describe('Mac 7.3.17 slim blue title bar',()=>{
  });
 });
 
+
 test.describe('Centrais especializadas Mac',()=>{test.use({...desktopSafari,viewport:{width:1440,height:900}});
-test('centrais especializadas: plano de ação, matriz, cartões persistentes e revisão navegável',async({page},testInfo)=>{
- test.setTimeout(90000);
- const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8765/index.html');
+const startSpecialized=async page=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8765/index.html');
  const paper=page.locator('#paper'),dialog=page.locator('#logos-workspaces763'),central=page.locator('#logos722-open');
  const mode=async name=>{await page.locator('#logos717-modes [data-mode="'+name+'"]').click();await expect(central).toBeVisible()};
  await paper.evaluate(el=>{el.innerHTML='<h1>Documento original</h1><p>Texto preservado.</p>';el.dispatchEvent(new Event('input',{bubbles:true}))});
+ const verifyInsert=async()=>{const state=await dialog.evaluate(d=>({open:d.open,status:d.querySelector('[role=status]')?.textContent,invalid:[...d.querySelectorAll(':invalid')].map(x=>({tag:x.tagName,label:x.getAttribute('aria-label'),value:x.value,reason:x.validationMessage}))}));expect(errors).toEqual([]);expect(state.open,JSON.stringify(state)).toBe(false)};
+ const verifyWord=async (value,testInfo)=>{const pending=page.waitForEvent('download',{timeout:60000});await page.getByRole('button',{name:'Exportar Word DOCX',exact:true}).click();const download=await pending;const path=testInfo.outputPath('workspaces.docx');await download.saveAs(path);const {execFileSync}=await import('node:child_process');const xml=execFileSync('python3',['-c','import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print(z.read("word/document.xml").decode())',path],{encoding:'utf8'});expect(xml).toContain(value)};
+ return {paper,dialog,central,mode,errors,verifyInsert,verifyWord}
+};
+test('Professional - painel de ações insere tabela, preserva documento e exporta DOCX',async({page},testInfo)=>{
+ test.setTimeout(60000);const {paper,dialog,central,mode,verifyInsert,verifyWord,errors}=await startSpecialized(page);
  await mode('Professional');await central.click();await page.locator('#logos722-dialog').getByRole('button',{name:/Painel de ações/}).click();
- await dialog.getByLabel('Ação / entrega',{exact:true}).fill('Preparar ata');await dialog.getByLabel('Responsável',{exact:true}).fill('Fúlvio');
- await dialog.getByLabel('Prazo',{exact:true}).fill('2026-12-22');await dialog.getByLabel('Situação',{exact:true}).selectOption('Concluída');
- await dialog.getByRole('button',{name:'Adicionar outra ação'}).click();
- await dialog.getByLabel('Ação / entrega',{exact:true}).last().fill('Enviar relatório');await dialog.getByLabel('Responsável',{exact:true}).last().fill('Coordenação');
- await dialog.getByRole('button',{name:'Adicionar tabela ao documento'}).click();
- await expect(paper).toContainText('Texto preservado');await expect(paper.locator('table tr')).toHaveCount(3);await expect(paper).toContainText('Preparar ata');
+ await dialog.getByLabel('Ação / entrega',{exact:true}).fill('Preparar ata');await dialog.getByLabel('Responsável',{exact:true}).fill('Fúlvio');await dialog.getByLabel('Prazo',{exact:true}).fill('2026-12-22');await dialog.getByLabel('Situação',{exact:true}).selectOption('Concluída');
+ await dialog.getByRole('button',{name:'Adicionar outra ação'}).click();await dialog.getByLabel('Ação / entrega',{exact:true}).last().fill('Enviar relatório');await dialog.getByLabel('Responsável',{exact:true}).last().fill('Coordenação');
+ await dialog.getByRole('button',{name:'Adicionar tabela ao documento'}).click();await verifyInsert();
+ await expect(paper).toContainText('Texto preservado');await expect(paper.locator('table tr')).toHaveCount(3);await expect(paper).toContainText('Preparar ata');await page.reload();await expect(paper).toContainText('Preparar ata');await verifyWord('Preparar ata',testInfo);expect(errors).toEqual([])
+});
+test('Academic - matriz de evidências preserva documento e exporta DOCX',async({page},testInfo)=>{
+ test.setTimeout(60000);const {paper,dialog,central,mode,verifyInsert,verifyWord,errors}=await startSpecialized(page);
  await mode('Academic');await central.click();await page.locator('#academic702-dialog').getByRole('button',{name:/Matriz de evidências/}).click();
  for(const [label,value] of [['Questão de pesquisa ou afirmação','Questão de pesquisa'],['Fonte (autor, ano, título)','Silva, 2020, Pesquisa'],['Página / localização da evidência','p. 5'],['Evidência (trecho ou paráfrase)','Evidência confirmada'],['Interpretação crítica / limites','Limites do estudo']])await dialog.getByLabel(label,{exact:true}).fill(value);
- await dialog.getByRole('button',{name:'Adicionar registro ao documento'}).click();await expect(paper).toContainText('Evidência confirmada');
- await mode('Study');await central.click();await dialog.getByRole('button',{name:'Criar cartão'}).click();
- await dialog.getByLabel('Pergunta',{exact:true}).fill('Que é revisão ativa?');await dialog.getByLabel('Resposta',{exact:true}).fill('Recordar sem consultar.');
- await dialog.getByRole('button',{name:'Salvar cartão'}).click();await dialog.getByRole('button',{name:'Iniciar revisão'}).click();
- await expect(dialog).toContainText('Que é revisão ativa?');await expect(dialog).not.toContainText('Recordar sem consultar.');
- await dialog.getByRole('button',{name:'Revelar resposta'}).click();await expect(dialog).toContainText('Recordar sem consultar.');
- await dialog.getByRole('button',{name:'Fácil',exact:true}).click();await expect(dialog).toContainText('0 para revisar hoje');
- await dialog.getByRole('button',{name:'Fechar',exact:true}).click();
- await page.reload();await mode('Study');await central.click();await expect(dialog).toContainText('1 no acervo');await expect(dialog).toContainText('0 para revisar hoje');await dialog.getByRole('button',{name:'Fechar',exact:true}).click();
- await expect(paper).toContainText('Preparar ata');await expect(paper).toContainText('Evidência confirmada');
- await paper.evaluate(el=>{const paragraph=document.createElement('p');paragraph.textContent='palavra '.repeat(130)+'.';el.append(paragraph);el.dispatchEvent(new Event('input',{bubbles:true}))});
- await mode('Intelligence');await central.click();await expect(dialog).toContainText('Parágrafos extensos');
- await dialog.getByLabel('Mostrar',{exact:true}).selectOption('Parágrafos extensos');await dialog.getByRole('button',{name:'Ir ao trecho'}).first().click();
- expect(await page.evaluate(()=>getSelection().toString().length)).toBeGreaterThan(500);
- const pending=page.waitForEvent('download',{timeout:60000});await page.getByRole('button',{name:'Exportar Word DOCX',exact:true}).click();const download=await pending;
- const path=testInfo.outputPath('workspaces.docx');await download.saveAs(path);
- const {execFileSync}=await import('node:child_process');
- const xml=execFileSync('python3',['-c','import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print(z.read("word/document.xml").decode())',path],{encoding:'utf8'});
- expect(xml).toContain('Preparar ata');expect(xml).toContain('Evidência confirmada');expect(errors).toEqual([]);
+ await dialog.getByRole('button',{name:'Adicionar registro ao documento'}).click();await verifyInsert();await expect(paper).toContainText('Evidência confirmada');await expect(paper).toContainText('Texto preservado');await page.reload();await expect(paper).toContainText('Evidência confirmada');await verifyWord('Evidência confirmada',testInfo);expect(errors).toEqual([])
+});
+test('Study - cartões de recuperação ativa e agendamento persistem',async({page})=>{
+ const {paper,dialog,central,mode,errors}=await startSpecialized(page);
+ await mode('Study');await central.click();await dialog.getByRole('button',{name:'Criar cartão'}).click();await dialog.getByLabel('Pergunta',{exact:true}).fill('Que é revisão ativa?');await dialog.getByLabel('Resposta',{exact:true}).fill('Recordar sem consultar.');
+ await dialog.getByRole('button',{name:'Salvar cartão'}).click();await dialog.getByRole('button',{name:'Iniciar revisão'}).click();await expect(dialog).toContainText('Que é revisão ativa?');await expect(dialog).not.toContainText('Recordar sem consultar.');
+ await dialog.getByRole('button',{name:'Revelar resposta'}).click();await expect(dialog).toContainText('Recordar sem consultar.');await dialog.getByRole('button',{name:'Fácil',exact:true}).click();await expect(dialog).toContainText('0 para revisar hoje');
+ await dialog.getByRole('button',{name:'Fechar',exact:true}).click();await page.reload();await mode('Study');await central.click();await expect(dialog).toContainText('1 no acervo');await expect(dialog).toContainText('0 para revisar hoje');await dialog.getByRole('button',{name:'Fechar',exact:true}).click();await expect(paper).toContainText('Texto preservado');expect(errors).toEqual([])
+});
+test('Intelligence - análise de clareza local seleciona parágrafo sem modificar texto',async({page})=>{
+ const {paper,dialog,central,mode,errors}=await startSpecialized(page);
+ await paper.evaluate(el=>{const paragraph=document.createElement('p');paragraph.textContent='palavra '.repeat(130)+'.';el.append(paragraph);el.dispatchEvent(new Event('input',{bubbles:true}))});const previous=await paper.textContent();
+ await mode('Intelligence');await central.click();await expect(dialog).toContainText('Parágrafos extensos');await dialog.getByLabel('Mostrar',{exact:true}).selectOption('Parágrafos extensos');await dialog.getByRole('button',{name:'Ir ao trecho'}).first().click();
+ expect(await page.evaluate(()=>getSelection().toString().length)).toBeGreaterThan(500);expect(await paper.textContent()).toBe(previous);expect(errors).toEqual([])
 });
 });

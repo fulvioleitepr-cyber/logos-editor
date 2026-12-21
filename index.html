@@ -2385,7 +2385,7 @@ function field(parent,label,type='text',value='',required=false){const l=el('lab
 function status(parent){const x=el('p');x.setAttribute('role','status');x.className='lw-status';parent.append(x);return x}
 function selectedText(){const a=getSelection();const r=a.rangeCount&&p.contains(a.getRangeAt(0).commonAncestorContainer)?a.getRangeAt(0):range;return r&&p.contains(r.commonAncestorContainer)?r.toString().trim():''}
 function appendDocument(nodes,message){
- if(!p.isContentEditable){message.textContent='Ative a edição do documento antes de inserir.';return false}
+ if(p.getAttribute('contenteditable')==='false'){message.textContent='Ative a edição do documento antes de inserir.';return false}
  const added=[...nodes];p.append(...added);
  if(!save()){added.forEach(x=>x.remove());save();message.textContent='Não foi possível salvar. A inserção foi revertida.';return false}
  p.dispatchEvent(new Event('input',{bubbles:true}));close();s.textContent='Conteúdo adicionado ao final do documento e salvo.';return true
