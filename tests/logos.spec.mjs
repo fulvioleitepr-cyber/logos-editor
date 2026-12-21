@@ -349,12 +349,12 @@ test('automatic checklist reviews only selected criteria and reports academic ch
  await expect(page.locator('#logos7110-checklist')).toBeVisible();
 });
 
-test('academic center opens all eight modules and methodology inserts a guided research plan',async({page})=>{
+test('academic center opens all nine modules and methodology inserts a guided research plan',async({page})=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.locator('#paper').fill('Pesquisa acadêmica');
  await page.getByRole('button',{name:'Logos Academic',exact:true}).click();
  await page.getByRole('button',{name:'Central acadêmica',exact:true}).click();
- await expect(page.locator('#logos720-center button')).toHaveCount(8);
+ await expect(page.locator('#logos720-center button')).toHaveCount(9);
  await page.locator('#logos720-center button').filter({hasText:'Metodologia'}).click();
  await page.locator('#a702-form [name=theme]').fill('Filosofia da educação');
  await page.locator('#a702-form [name=problem]').fill('Como se desenvolve a autonomia?');
@@ -413,7 +413,7 @@ test('professional templates preserve the previous document and create an editab
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.locator('#paper').fill('Documento anterior preservado');
  await page.locator('#logos722-open').click();
- await expect(page.locator('#logos722-center button')).toHaveCount(6);
+ await expect(page.locator('#logos722-center button')).toHaveCount(7);
  await page.locator('#logos722-center button').filter({hasText:'Modelos profissionais'}).click();
  await page.locator('#logos722-dialog [name=kind]').selectOption('Relatório profissional');
  await page.locator('#logos722-dialog [name=title]').fill('Relatório de atividades');
