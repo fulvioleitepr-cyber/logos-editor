@@ -9,7 +9,7 @@ test.describe('Mac 7.3 regression',()=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
     await expect(page.locator('html')).toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.3.19 Mac');
+    await expect(page.locator('#logos714-credit')).toContainText('7.3.20 Mac');
     const measure=()=>page.evaluate(()=>{
       const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
       const w=document.querySelector('main.workspace');
@@ -885,7 +885,7 @@ test.describe('Mac 7.3.19 integrated footer identity',()=>{
    await page.setViewportSize({width,height:800});
    const result=await page.evaluate(()=>{const f=document.querySelector('body > footer'),b=document.querySelector('#logos714-credit'),r=b.getBoundingClientRect(),a=f.getBoundingClientRect(),w=b.querySelector('.logos7247-brand'),m=b.querySelector('.logos7247-meta'),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {height:a.height,full:r.right<=a.right+1&&r.left>=a.left&&r.top>=a.top-1&&r.bottom<=a.bottom+1&&f.scrollWidth<=f.clientWidth+1&&w.scrollWidth<=w.clientWidth+1&&m.scrollWidth<=m.clientWidth+1&&(b.contains(hit)||hit===b)}});
    expect(result.height).toBe(26);expect(result.full).toBe(true);
-   await expect(page.locator('#logos714-credit')).toContainText('7.3.19 Mac');await expect(page.locator('#logos714-credit')).toContainText('Fúlvio Leite');
+   await expect(page.locator('#logos714-credit')).toContainText('7.3.20 Mac');await expect(page.locator('#logos714-credit')).toContainText('Fúlvio Leite');
    await expect(page.locator('#logos714-credit')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
    await expect(page.locator('#logos714-credit')).toHaveCSS('border-top-width','0px');
    await expect(page.locator('#logos714-credit')).toHaveCSS('box-shadow','none');
@@ -1068,4 +1068,55 @@ test('Intelligence - backup do glossário é validado, mesclado sem substituir e
  page.once('dialog',d=>d.accept());await entries.filter({hasText:'Sola Scriptura'}).getByRole('button',{name:'Excluir',exact:true}).click();await expect(entries).toHaveCount(1);
  await page.getByRole('button',{name:'Concluir',exact:true}).click();await page.reload();await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();await page.getByRole('button',{name:'Glossário pessoal',exact:true}).click();await expect(page.locator('#logos765-list .logos765-entry')).toHaveCount(1);await expect(page.locator('#logos765-list')).toContainText('análise exegética contextual');expect(errors).toEqual([])
 });
+});
+
+test.describe('Mac 7.3.20 — integração, arquivos e revisão',()=>{
+ test.use({...desktopSafari,viewport:{width:1440,height:900}});
+ test('command search opens local diagnostics without touching the draft',async({page})=>{
+  await page.goto(url+'?edition=mac');
+  await page.locator('#paper').fill('Meu documento permanece intacto.');
+  await page.keyboard.press('Control+Shift+P');
+  const dialog=page.locator('#logos-workspaces763');
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Buscar comando').fill('verificacao');
+  await dialog.getByLabel('Buscar comando').press('Enter');
+  await expect(dialog).toContainText('Verificação do Logos Mac');
+  await expect(dialog).toContainText('Biblioteca local');
+  await dialog.getByRole('button',{name:'Fechar',exact:true}).click();
+  await expect(page.locator('#paper')).toHaveText('Meu documento permanece intacto.');
+ });
+ test('PNG import creates a persisted image document without overwriting the old draft',async({page})=>{
+  await page.goto(url+'?edition=mac');await page.locator('#paper').fill('Original preservado.');
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jV0sAAAAASUVORK5CYII=','base64');
+  await page.locator('#file').setInputFiles({name:'ilustracao.png',mimeType:'image/png',buffer:png});
+  await expect(page.locator('#name')).toHaveValue('ilustracao');
+  await expect(page.locator('#paper img')).toHaveCount(1);
+  expect(await page.locator('#paper img').evaluate(img=>img.naturalWidth)).toBe(1);
+  await page.reload();
+  await expect(page.locator('#paper img')).toHaveCount(1);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('logos-library-v2')).docs.some(d=>d.html.includes('Original preservado.')))).toBe(true);
+ });
+ test('clarity analyzes direct text and does not include protected quotation',async({page})=>{
+  await page.goto(url+'?edition=mac');
+  await page.locator('#paper').evaluate(p=>{p.innerHTML='Pesquisa pesquisa pesquisa pesquisa.<blockquote>Segredo segredo segredo segredo.</blockquote><p>Outro texto.</p>';p.dispatchEvent(new Event('input',{bubbles:true}))});
+  await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();
+  await page.getByRole('button',{name:'Revisão de clareza',exact:true}).click();
+  const dialog=page.locator('#logos-workspaces763');
+  await expect(dialog).toContainText('6 palavras analisadas');
+  await expect(dialog).toContainText('pesquisa');
+  await expect(dialog).not.toContainText('Segredo');
+ });
+ test('changing the wording of a study card retains its due date and review progress',async({page})=>{
+  await page.goto(url+'?edition=mac');
+  const due=Date.now()+86400000;
+  await page.evaluate(due=>localStorage.setItem('logos-study-cards-v1',JSON.stringify([{id:'card-1',topic:'Teologia',question:'Pergunta',answer:'Resposta',due,streak:3}])),due);
+  await page.keyboard.press('Control+Shift+P');
+  const d=page.locator('#logos-workspaces763');await d.getByLabel('Buscar comando').fill('cartões');
+  await d.getByLabel('Buscar comando').press('Enter');
+  await d.getByRole('button',{name:'Editar',exact:true}).click();
+  await d.getByLabel('Pergunta').fill('Pergunta revisada');
+  await d.getByRole('button',{name:'Salvar cartão',exact:true}).click();
+  const [card]=await page.evaluate(()=>JSON.parse(localStorage.getItem('logos-study-cards-v1')));
+  expect(card).toMatchObject({question:'Pergunta revisada',due,streak:3});
+ });
 });
