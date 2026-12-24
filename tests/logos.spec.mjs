@@ -1092,3 +1092,16 @@ test('Intelligence - backup do glossário é validado, mesclado sem substituir e
  page.once('dialog',d=>d.accept());await entries.filter({hasText:'Sola Scriptura'}).getByRole('button',{name:'Excluir',exact:true}).click();await expect(entries).toHaveCount(1);
  await page.getByRole('button',{name:'Concluir',exact:true}).click();await page.reload();await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();await page.getByRole('button',{name:'Glossário pessoal',exact:true}).click();await expect(page.locator('#logos765-list .logos765-entry')).toHaveCount(1);await expect(page.locator('#logos765-list')).toContainText('análise exegética contextual');expect(errors).toEqual([])
 });
+
+test('Intelligence - diagnóstico Cloudflare é opt-in, valida API e mantém documento local',async({page})=>{
+ const requests=[];let response='success';const endpoint='https://logos-backend.fulvioleitepr.workers.dev/health';
+ await page.route(endpoint,async route=>{const req=route.request();requests.push({method:req.method(),body:req.postData(),url:req.url()});if(response==='error'){await route.abort();return}await route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(response==='success'?{service:'logos-backend',status:'ok',apiVersion:1,contextualAI:false}:{service:'wrong',status:'ok',apiVersion:1,contextualAI:false})})});
+ await page.goto('http://127.0.0.1:8765/index.html');const paper=page.locator('#paper');await paper.evaluate(el=>{el.innerHTML='<p><strong>Texto privado de teste.</strong></p>';el.dispatchEvent(new Event('input',{bubbles:true}))});
+ await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();await page.getByRole('button',{name:'Conexão Cloudflare',exact:true}).click();
+ const status=page.locator('#logos766-status'),check=page.getByRole('button',{name:'Testar conexão',exact:true});
+ await expect(status).toHaveText('Nenhum teste realizado.');expect(requests).toEqual([]);
+ await check.click();await expect(status).toHaveText('Servidor disponível · API 1.');expect(requests).toEqual([{method:'GET',body:null,url:endpoint}]);
+ response='invalid';await check.click();await expect(status).toContainText('resposta incompatível');
+ response='error';await check.click();await expect(status).toContainText('editor local permanece disponível');
+ await page.getByRole('button',{name:'Concluir',exact:true}).click();await expect(paper.locator('strong')).toHaveText('Texto privado de teste.');expect(requests.every(x=>x.method==='GET'&&x.body===null)).toBe(true);
+});
