@@ -1073,15 +1073,25 @@ test('Intelligence - backup do glossário é validado, mesclado sem substituir e
 test.describe('Intelligence - diagnóstico Cloudflare Mac',()=>{test.use({...desktopSafari,viewport:{width:1440,height:900}});
 
 test('Intelligence - diagnóstico Cloudflare é opt-in, valida API e mantém documento local',async({page})=>{
- const requests=[];let response='success';const endpoint='https://logos-backend.fulvioleitepr.workers.dev/health';
- await page.route(endpoint,async route=>{const req=route.request();requests.push({method:req.method(),body:req.postData(),url:req.url()});if(response==='error'){await route.abort();return}await route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(response==='success'?{service:'logos-backend',status:'ok',apiVersion:1,contextualAI:false}:{service:'wrong',status:'ok',apiVersion:1,contextualAI:false})})});
+ const endpoint='https://logos-backend.fulvioleitepr.workers.dev/health';
+ // Simular somente o transporte. O contrato CORS é testado no Worker e a implantação real é uma verificação independente.
+ await page.addInitScript(url=>{
+  const original=window.fetch.bind(window);window.logosHealthTest={requests:[],response:'success'};
+  window.fetch=(input,options={})=>{
+   if(input!==url)return original(input,options);
+   const t=window.logosHealthTest;t.requests.push({url:input,method:options.method,body:options.body??null,credentials:options.credentials,referrerPolicy:options.referrerPolicy});
+   if(t.response==='error')return Promise.reject(new TypeError('offline'));
+   return Promise.resolve(new Response(JSON.stringify(t.response==='success'?{service:'logos-backend',status:'ok',apiVersion:1,contextualAI:false}:{service:'wrong',status:'ok',apiVersion:1,contextualAI:false}),{status:200,headers:{'content-type':'application/json'}}));
+  };
+ },endpoint);
+ const requests=()=>page.evaluate(()=>window.logosHealthTest.requests);
  await page.goto('http://127.0.0.1:8765/index.html');const paper=page.locator('#paper');await paper.evaluate(el=>{el.innerHTML='<p><strong>Texto privado de teste.</strong></p>';el.dispatchEvent(new Event('input',{bubbles:true}))});
  await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();await page.getByRole('button',{name:'Conexão Cloudflare',exact:true}).click();
  const status=page.locator('#logos766-status'),check=page.getByRole('button',{name:'Testar conexão',exact:true});
- await expect(status).toHaveText('Nenhum teste realizado.');expect(requests).toEqual([]);
- await check.click();await expect(status).toHaveText('Servidor disponível · API 1.');expect(requests).toEqual([{method:'GET',body:null,url:endpoint}]);
- response='invalid';await check.click();await expect(status).toContainText('resposta incompatível');
- response='error';await check.click();await expect(status).toContainText('editor local permanece disponível');
- await page.getByRole('button',{name:'Concluir',exact:true}).click();await expect(paper.locator('strong')).toHaveText('Texto privado de teste.');expect(requests.every(x=>x.method==='GET'&&x.body===null)).toBe(true);
+ await expect(status).toHaveText('Nenhum teste realizado.');expect(await requests()).toEqual([]);
+ await check.click();await expect(status).toHaveText('Servidor disponível · API 1.');expect(await requests()).toEqual([{method:'GET',body:null,url:endpoint,credentials:'omit',referrerPolicy:'no-referrer'}]);
+ await page.evaluate(()=>{window.logosHealthTest.response='invalid'});await check.click();await expect(status).toContainText('resposta incompatível');
+ await page.evaluate(()=>{window.logosHealthTest.response='error'});await check.click();await expect(status).toContainText('editor local permanece disponível');
+ await page.getByRole('button',{name:'Concluir',exact:true}).click();await expect(paper.locator('strong')).toHaveText('Texto privado de teste.');expect((await requests()).every(x=>x.method==='GET'&&x.body===null&&x.credentials==='omit')).toBe(true);
 });
 });
