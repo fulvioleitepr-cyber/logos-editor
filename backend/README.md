@@ -1,0 +1,2 @@
+# Backend experimental
+Executar `node --test backend/worker.test.mjs` na raiz. Worker independente, somente GET /health; sem IA, segredos, armazenamento ou documentos. CORS não é autenticação. Manter builds desativados até revisão e testes. Para implantação futura, configurar raiz `backend` e comando `npx wrangler deploy` após validação da versão do Wrangler. Não alterar GitHub Pages. Verificar /health após implantação e manter rollback disponível.
