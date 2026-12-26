@@ -23,3 +23,12 @@ test('all other methods and routes are closed',async()=>{
  for(const method of ['POST','PUT','PATCH','DELETE','HEAD']) assert.equal((await call('/health',{method})).status,405);
  for(const path of ['/','/review','/v1/review','/health/']) assert.equal((await call(path)).status,404);
 });
+
+
+test('preflight rejects missing origin and headers that imply document or credential transmission',async()=>{
+ const method='Access-Control-Request-Method',requested='Access-Control-Request-Headers';
+ for(const headers of [{[method]:'GET'},{Origin:'https://fulvioleitepr-cyber.github.io',[method]:'GET',[requested]:'authorization, content-type'}]){
+  const r=await call('/health',{method:'OPTIONS',headers});
+  assert.equal(r.status,403);assert.equal(r.headers.get('access-control-allow-headers'),null);assert.equal(r.headers.get('access-control-allow-credentials'),null);
+ }
+});
