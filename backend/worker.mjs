@@ -8,9 +8,11 @@ export default { async fetch(request) {
   if (new URL(request.url).pathname !== '/health') return reply(404,{error:'not_found'});
   if (request.method === 'OPTIONS') {
     if (request.headers.get('Access-Control-Request-Method') !== 'GET') return reply(405,{error:'method_not_allowed'});
+    if (origin !== allowed || request.headers.get('Access-Control-Request-Headers')?.trim()) return reply(403,{error:'preflight_not_allowed'});
     headers.set('Access-Control-Allow-Methods','GET, OPTIONS');
     return new Response(null,{status:204,headers});
   }
   if (request.method !== 'GET') { headers.set('Allow','GET, OPTIONS'); return reply(405,{error:'method_not_allowed'}); }
   return reply(200,{service:'logos-backend',status:'ok',apiVersion:1,contextualAI:false});
 }};
+
