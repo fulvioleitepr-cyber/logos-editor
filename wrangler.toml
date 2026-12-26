@@ -1,0 +1,10 @@
+name = "logos-backend"
+main = "backend/worker.mjs"
+compatibility_date = "2026-12-23"
+workers_dev = true
+
+# Required by Wrangler for branch/PR previews; no separate resources.
+[previews]
+
+[observability]
+enabled = false

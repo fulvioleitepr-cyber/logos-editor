@@ -1,0 +1,25 @@
+name: Logos Backend regression
+on:
+  push:
+    paths:
+      - 'backend/**'
+      - 'wrangler.toml'
+      - '.github/workflows/logos-backend.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'wrangler.toml'
+      - '.github/workflows/logos-backend.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test backend/worker.test.mjs
