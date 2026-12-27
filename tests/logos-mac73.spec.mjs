@@ -9,7 +9,7 @@ test.describe('Mac 7.3 regression',()=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
     await expect(page.locator('html')).toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.3.19 Mac');
+    await expect(page.locator('#logos714-credit')).toContainText('7.3.21 Mac');
     const measure=()=>page.evaluate(()=>{
       const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
       const w=document.querySelector('main.workspace');
@@ -643,8 +643,10 @@ test.describe('iPad save center',()=>{
 
 test.describe('Logos 7.3.19 text previews and split font color',()=>{
  test.use({...desktopSafari,viewport:{width:1440,height:900}});
- test('page thumbnails include plain text and continuations of long paragraphs, and refresh after changes',async({page})=>{
+ test('continuous-mode thumbnails include plain text and continuations of long paragraphs, and refresh after changes',async({page})=>{
   await page.goto(url);
+  await page.locator('#engine710-toggle').click();
+  await expect(page.locator('#engine710-toggle')).toHaveAttribute('aria-pressed','false');
   await page.locator('#paper').evaluate(p=>{p.replaceChildren(document.createTextNode('Texto direto sem parágrafo.'));const para=document.createElement('p');para.textContent=Array.from({length:500},(_,i)=>'Palavra'+i+' conteúdo de pesquisa.').join(' ');p.append(para);p.dispatchEvent(new Event('input',{bubbles:true}))});
   const previews=page.locator('#logos-nav683 .logos740-thumb-text');
   await expect(previews.first()).toContainText('Texto direto sem parágrafo');
@@ -885,7 +887,7 @@ test.describe('Mac 7.3.19 integrated footer identity',()=>{
    await page.setViewportSize({width,height:800});
    const result=await page.evaluate(()=>{const f=document.querySelector('body > footer'),b=document.querySelector('#logos714-credit'),r=b.getBoundingClientRect(),a=f.getBoundingClientRect(),w=b.querySelector('.logos7247-brand'),m=b.querySelector('.logos7247-meta'),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {height:a.height,full:r.right<=a.right+1&&r.left>=a.left&&r.top>=a.top-1&&r.bottom<=a.bottom+1&&f.scrollWidth<=f.clientWidth+1&&w.scrollWidth<=w.clientWidth+1&&m.scrollWidth<=m.clientWidth+1&&(b.contains(hit)||hit===b)}});
    expect(result.height).toBe(26);expect(result.full).toBe(true);
-   await expect(page.locator('#logos714-credit')).toContainText('7.3.19 Mac');await expect(page.locator('#logos714-credit')).toContainText('Fúlvio Leite');
+   await expect(page.locator('#logos714-credit')).toContainText('7.3.21 Mac');await expect(page.locator('#logos714-credit')).toContainText('Fúlvio Leite');
    await expect(page.locator('#logos714-credit')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
    await expect(page.locator('#logos714-credit')).toHaveCSS('border-top-width','0px');
    await expect(page.locator('#logos714-credit')).toHaveCSS('box-shadow','none');
@@ -1068,4 +1070,31 @@ test('Intelligence - backup do glossário é validado, mesclado sem substituir e
  page.once('dialog',d=>d.accept());await entries.filter({hasText:'Sola Scriptura'}).getByRole('button',{name:'Excluir',exact:true}).click();await expect(entries).toHaveCount(1);
  await page.getByRole('button',{name:'Concluir',exact:true}).click();await page.reload();await page.getByRole('button',{name:'Logos Intelligence',exact:true}).click();await page.getByRole('button',{name:'Glossário pessoal',exact:true}).click();await expect(page.locator('#logos765-list .logos765-entry')).toHaveCount(1);await expect(page.locator('#logos765-list')).toContainText('análise exegética contextual');expect(errors).toEqual([])
 });
+});
+
+
+test.describe('Mac separated editing sheets',()=>{
+ test.use({...desktopSafari,viewport:{width:1440,height:900}});
+ test('automatic paper gaps and manual page breaks preserve the document and toggle preference',async({page})=>{
+  await page.goto(url);
+  const toggle=page.locator('#engine710-toggle');
+  await expect(toggle).toHaveAttribute('aria-pressed','true');
+  const paper=page.locator('#paper');
+  const original=await paper.evaluate(p=>{p.innerHTML='<p>Primeira folha</p><div data-page-break="1" contenteditable="false"></div><p>Segunda folha</p>'+Array.from({length:80},(_,i)=>'<p>Parágrafo '+i+' de teste de paginação.</p>').join('');p.dispatchEvent(new Event('input',{bubbles:true}));return p.innerHTML});
+  await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259?.()?.length||0)).toBeGreaterThan(2);
+  const geometry=await paper.evaluate(p=>{const pages=window.logosPageLayout7259();return {gap:pages[1].start-pages[0].height,background:getComputedStyle(p,'::after').backgroundImage,html:p.innerHTML,y:p.children[2].getBoundingClientRect().top-p.getBoundingClientRect().top,start:pages[1].start}});
+  expect(geometry.gap).toBeGreaterThan(15);expect(geometry.background).toContain('linear-gradient');expect(geometry.html).toBe(original);expect(geometry.y).toBeGreaterThanOrEqual(geometry.start-2);
+  await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','false');await expect(page.locator('body')).not.toHaveClass(/engine710-active/);
+  await page.reload();await expect(toggle).toHaveAttribute('aria-pressed','false');await expect(paper.locator('[data-page-break]')).toHaveCount(1);
+  await toggle.click();await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259?.()?.length||0)).toBeGreaterThan(2);expect(await paper.innerHTML()).toBe(original);
+ });
+ test('long block is kept intact; explicit break after it starts a new sheet',async({page})=>{
+  await page.goto(url);
+  const paper=page.locator('#paper');
+  const original=await paper.evaluate(p=>{p.innerHTML='<p>'+('Texto longo sem corte. '.repeat(1800))+'</p><div data-page-break="1"></div><p>Folha seguinte</p>';p.dispatchEvent(new Event('input',{bubbles:true}));return p.innerHTML});
+  await expect.poll(()=>page.evaluate(()=>window.logosPageLayout7259?.()?.length||0)).toBeGreaterThan(1);
+  expect(await paper.innerHTML()).toBe(original);
+  const geometry=await paper.evaluate(p=>{const pages=window.logosPageLayout7259();return {height:pages[0].height, gap:pages[1].start-pages[0].height, first:p.firstElementChild.getBoundingClientRect().bottom-p.getBoundingClientRect().top}});
+  expect(geometry.gap).toBeGreaterThan(15);expect(geometry.height).toBeGreaterThanOrEqual(geometry.first-2);
+ });
 });
