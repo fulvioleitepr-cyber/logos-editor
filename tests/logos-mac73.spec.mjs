@@ -9,7 +9,7 @@ test.describe('Mac 7.3 regression',()=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
     await expect(page.locator('html')).toHaveClass(/logos-mac73/);
-    await expect(page.locator('#logos714-credit')).toContainText('7.3.19 Mac');
+    await expect(page.locator('#logos714-credit')).toContainText('7.3.21 Mac');
     const measure=()=>page.evaluate(()=>{
       const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
       const w=document.querySelector('main.workspace');
@@ -887,7 +887,7 @@ test.describe('Mac 7.3.19 integrated footer identity',()=>{
    await page.setViewportSize({width,height:800});
    const result=await page.evaluate(()=>{const f=document.querySelector('body > footer'),b=document.querySelector('#logos714-credit'),r=b.getBoundingClientRect(),a=f.getBoundingClientRect(),w=b.querySelector('.logos7247-brand'),m=b.querySelector('.logos7247-meta'),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {height:a.height,full:r.right<=a.right+1&&r.left>=a.left&&r.top>=a.top-1&&r.bottom<=a.bottom+1&&f.scrollWidth<=f.clientWidth+1&&w.scrollWidth<=w.clientWidth+1&&m.scrollWidth<=m.clientWidth+1&&(b.contains(hit)||hit===b)}});
    expect(result.height).toBe(26);expect(result.full).toBe(true);
-   await expect(page.locator('#logos714-credit')).toContainText('7.3.19 Mac');await expect(page.locator('#logos714-credit')).toContainText('Fúlvio Leite');
+   await expect(page.locator('#logos714-credit')).toContainText('7.3.21 Mac');await expect(page.locator('#logos714-credit')).toContainText('Fúlvio Leite');
    await expect(page.locator('#logos714-credit')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
    await expect(page.locator('#logos714-credit')).toHaveCSS('border-top-width','0px');
    await expect(page.locator('#logos714-credit')).toHaveCSS('box-shadow','none');
