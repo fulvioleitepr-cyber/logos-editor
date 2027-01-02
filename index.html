@@ -61,15 +61,70 @@ $('fontPt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(
 // Keep document layout synchronized on open and import.
 
 
+// DOCX import: retain Word paragraph semantics rather than relying on generated CSS counters.
+async function logosDocxMetadata(buffer){
+ const zipModule=await import('https://esm.sh/jszip@3.10.1'),zip=await (zipModule.default||zipModule).loadAsync(buffer);
+ const parse=async name=>{const file=zip.file(name);if(!file)return null;const xml=new DOMParser().parseFromString(await file.async('string'),'application/xml');if(xml.querySelector('parsererror'))throw Error('XML Word inválido');return xml};
+ const [doc,num,styles]=await Promise.all(['word/document.xml','word/numbering.xml','word/styles.xml'].map(parse));
+ if(!doc)return null;
+ const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const all=(el,name)=>el?[...el.getElementsByTagNameNS(ns,name)]:[];
+ const child=(el,name)=>el?[...el.children].find(e=>e.namespaceURI===ns&&e.localName===name):null;
+ const val=(el,name='val')=>el?.getAttributeNS(ns,name)??null;
+ const byId=(nodes,key)=>new Map(nodes.map(n=>[val(n,key),n]));
+ const abstracts=byId(all(num,'abstractNum'),'abstractNumId'),instances=byId(all(num,'num'),'numId'),styleMap=byId(all(styles,'style'),'styleId');
+ const inferHeading=id=>{for(let i=0;id&&i<12;i++){const st=styleMap.get(id),outline=val(child(child(st,'pPr'),'outlineLvl'));if(outline!==null&&Number(outline)<9)return Number(outline)+1;const x=(id+' '+(val(child(st,'name'))||'')).match(/(?:heading|título|titulo)\s*([1-6])/i);if(x)return Number(x[1]);id=val(child(st,'basedOn'))}return 0};
+ const formats={decimal:'decimal',decimalZero:'decimal-leading-zero',upperRoman:'upper-roman',lowerRoman:'lower-roman',upperLetter:'upper-alpha',lowerLetter:'lower-alpha'};
+ const paragraph=pr=>{const pp=child(pr,'pPr'),styleId=val(child(pp,'pStyle')),outline=val(child(pp,'outlineLvl')),heading=outline!==null&&Number(outline)<6?Number(outline)+1:inferHeading(styleId);const np=child(pp,'numPr')||child(child(styleMap.get(styleId),'pPr'),'numPr');const id=val(child(np,'numId')),level=Number(val(child(np,'ilvl'))||0);let list=null;
+ if(id&&id!=='0'){const inst=instances.get(id),abstract=abstracts.get(val(child(inst,'abstractNumId'))),override=all(inst,'lvlOverride').find(e=>Number(val(e,'ilvl'))===level),lvl=child(override,'lvl')||all(abstract,'lvl').find(e=>Number(val(e,'ilvl'))===level);if(lvl){const fmt=val(child(lvl,'numFmt')),label=val(child(lvl,'lvlText'))||'',ind=child(child(lvl,'pPr'),'ind'),left=Number(val(ind,'left')||val(ind,'start')||0);list={id,level,left,format:fmt==='bullet'?(/▪|■|\uF0A7/.test(label)?'square':/○|◦|\uF0A1/.test(label)?'circle':'disc'):(formats[fmt]||'decimal'),bullet:fmt==='bullet',start:Number(val(child(override,'startOverride'))||val(child(lvl,'start'))||1)}}}
+ return {text:all(pr,'t').map(t=>t.textContent).join(''),heading,list};};
+ const body=all(doc,'body')[0],paras=all(body,'p').map(paragraph);
+ const sect=all(body,'sectPr').at(-1),sz=child(sect,'pgSz'),mar=child(sect,'pgMar');
+ const cm=v=>Number(v)*2.54/1440;
+ const width=cm(val(sz,'w')),height=cm(val(sz,'h')),margins=['top','right','bottom','left'].map(k=>val(mar,k));
+ const page=width>0&&height>0&&margins.every(v=>v!==null&&Number(v)>=0)?{width,height,padding:margins.map(cm),orientation:width>height?'Paisagem':'Retrato',size:[[21,29.7,'A4'],[14.8,21,'A5'],[21.59,27.94,'Carta'],[21.59,35.56,'Ofício']].find(([w,h])=>Math.abs(w-Math.min(width,height))<.2&&Math.abs(h-Math.max(width,height))<.2)?.[2]||'A4'}:null;
+ return {paras,page};
+}
+function logosRestoreDocxStructure(out,metadata){
+ if(!metadata)return false;
+ const norm=v=>v.replace(/\s+/g,' ').trim();
+ const rendered=[...out.querySelectorAll('p')],source=metadata.paras;
+ // Only assign semantic metadata if paragraph alignment is unambiguous. Never substitute stale embedded HTML.
+ const a=rendered.filter(p=>norm(p.textContent)),b=source.filter(p=>norm(p.text));
+ if(a.length!==b.length||a.some((p,i)=>norm(p.textContent)!==norm(b[i].text)))return false;
+ const mapped=new Map(a.map((p,i)=>[p,b[i]]));
+ for(const parent of [...out.querySelectorAll('article,aside,td,th')]){
+  let stack=[];const counts=new Map();
+  for(const p of [...parent.children]){
+   const info=mapped.get(p);if(!info){stack=[];continue}
+   if(!info.list){stack=[];if(info.heading>=1&&info.heading<=6){const h=document.createElement('h'+info.heading);for(const attr of [...p.attributes])h.setAttribute(attr.name,attr.value);h.append(...p.childNodes);p.replaceWith(h)}continue}
+   const l=info.list,key=l.id+':'+l.level,depth=l.left||l.level*720;
+   while(stack.length&&depth<stack.at(-1).depth)stack.pop();
+   let entry=stack.at(-1);
+   if(!entry||entry.key!==key||entry.depth!==depth){
+    if(entry&&depth===entry.depth)stack.pop();
+    const list=document.createElement(l.bullet?'ul':'ol');list.style.listStyleType=l.format;list.style.paddingLeft='1.5em';list.style.margin='0';
+    if(!l.bullet)list.start=counts.get(key)??l.start;
+    const prev=stack.at(-1);if(prev&&depth>prev.depth&&prev.last)prev.last.append(list);else {stack=[];p.before(list)}
+    entry={key,depth,list,last:null};stack.push(entry);
+   }
+   const li=document.createElement('li');li.style.listStyleType=l.format;p.style.textIndent='0';p.style.marginLeft='0';p.style.marginInlineStart='0';p.style.paddingLeft='0';p.style.paddingInlineStart='0';p.style.marginTop='0';p.style.marginBottom='0';li.append(p);entry.list.append(li);entry.last=li;if(!l.bullet)counts.set(key,(counts.get(key)??l.start)+1);
+  }
+ }
+ return true;
+}
 async function importDocument(f){
  const signature=new Uint8Array(await f.slice(0,8).arrayBuffer());const zip=signature[0]===80&&signature[1]===75; if(zip||/\.docx$/i.test(f.name)){const m=await import('https://esm.sh/mammoth@1.9.1');const buffer=await f.arrayBuffer();const mammoth=m.default||m;
 try{
 const mod=await import('https://esm.sh/docx-preview@0.3.6');const host=document.createElement('div');host.style.cssText='position:fixed;left:-20000px;top:0;width:794px;visibility:hidden;pointer-events:none';document.body.append(host);
 try{await mod.renderAsync(buffer,host,host,{inWrapper:false,breakPages:false,ignoreWidth:true,ignoreHeight:true,ignoreFonts:false,useBase64URL:true,renderHeaders:false,renderFooters:false,renderFootnotes:true,renderEndnotes:true,experimental:true});
-const sections=[...host.querySelectorAll('section.docx')];if(!sections.length)throw Error('Documento sem seções');
-const out=document.createElement('div');const props=['fontFamily','fontSize','fontWeight','fontStyle','color','backgroundColor','textDecorationLine','textAlign','lineHeight','marginTop','marginBottom','marginLeft','marginRight','textIndent','verticalAlign','whiteSpace','borderTop','borderBottom','borderLeft','borderRight','paddingTop','paddingBottom','paddingLeft','paddingRight'];
+const metadata=await logosDocxMetadata(buffer).catch(e=>{console.warn('Metadados Word indisponíveis',e);return null});const sections=[...host.querySelectorAll('section.docx')];if(!sections.length)throw Error('Documento sem seções');
+const out=document.createElement('div');const props=['fontFamily','fontSize','fontWeight','fontStyle','color','backgroundColor','textDecorationLine','textDecorationStyle','textDecorationColor','textDecorationThickness','textUnderlineOffset','textAlign','lineHeight','marginTop','marginBottom','marginLeft','marginRight','textIndent','verticalAlign','whiteSpace','borderTop','borderBottom','borderLeft','borderRight','paddingTop','paddingBottom','paddingLeft','paddingRight'];
 for(const section of sections){for(const article of section.querySelectorAll(':scope > article, :scope > aside')){const clone=article.cloneNode(true);const originals=[article,...article.querySelectorAll('*')],copies=[clone,...clone.querySelectorAll('*')];originals.forEach((el,i)=>{const cs=getComputedStyle(el);for(const prop of props){const v=cs[prop];if(v&&!(prop==='backgroundColor'&&v==='rgba(0, 0, 0, 0)'))copies[i].style[prop]=v}if(el.tagName==='IMG'){copies[i].style.maxWidth='100%';copies[i].style.height='auto'}copies[i].removeAttribute('class')});out.append(clone)}}
-if(!out.textContent.trim()&&!out.querySelector('img'))throw Error('Conteúdo vazio');return out.innerHTML;
+if(!out.textContent.trim()&&!out.querySelector('img'))throw Error('Conteúdo vazio');const restored=logosRestoreDocxStructure(out,metadata);
+ const warning=!metadata?'Metadados de página indisponíveis: confira listas, títulos e margens.':!restored&&metadata.paras.some(x=>x.list||x.heading)?'Conversão semântica alternativa: confira a formatação visual.':'';if(!restored&&metadata?.paras.some(x=>x.list||x.heading)){const semantic=(await mammoth.convertToHtml({arrayBuffer:buffer})).value;console.warn('Estrutura Word não pôde ser alinhada com segurança; usando importação semântica.');out.innerHTML=semantic;}
+ if(metadata?.page||warning){const d=document.implementation.createHTMLDocument('Word');if(warning)d.body.setAttribute('data-logos-import-warning',warning);if(metadata?.page){const p=metadata.page;d.body.setAttribute('data-logos-document','1');d.body.style.cssText='width:'+p.width+'cm;min-height:'+p.height+'cm;padding:'+p.padding.map(v=>v+'cm').join(' ')+';--page-size:'+p.size+';--orientation:'+p.orientation+';font-family:Times New Roman,serif;font-size:12pt;line-height:1.5'}d.body.innerHTML=out.innerHTML;return '<!doctype html>'+d.documentElement.outerHTML}
+ return out.innerHTML;
 }finally{host.remove()}
 }catch(e){console.warn('Importação visual indisponível, usando conversão básica',e);return (await mammoth.convertToHtml({arrayBuffer:buffer})).value;}}
  if(/\.pdf$/i.test(f.name)){const pdf=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.mjs');pdf.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.mjs';const doc=await pdf.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let out='';for(let i=1;i<=doc.numPages;i++){const page=await doc.getPage(i);const content=await page.getTextContent();const div=document.createElement('div');div.textContent=content.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('');out+='<p>'+div.innerHTML.replace(/\n/g,'<br>')+'</p>';}if(!out.replace(/<[^>]+>/g,'').trim())throw Error('PDF digitalizado: OCR não disponível');return out;}
@@ -2058,10 +2113,10 @@ html.logos-ipad:not(.logos-mac73) body #zoom{width:110px}
  file.onchange=async()=>{
   const f=file.files?.[0],folder=importTarget||currentFolder;file.value='';importTarget=null;if(!f||importing)return;importing=true;tell('Abrindo '+f.name+'…');
   try{
-   let data;const isJSON=/\.(json|logos)$/i.test(f.name);
+   let data,importWarning='';const isJSON=/\.(json|logos)$/i.test(f.name);
    if(isJSON){const value=JSON.parse(await f.text());if(Array.isArray(value?.docs)&&Array.isArray(value?.folders))throw Error('Este é um backup de biblioteca. Use Minhas pastas → Importar biblioteca.');data=nativeData(value)}
-   else{const source=await importDocument(f),binary=new Uint8Array(await f.slice(0,2).arrayBuffer()),isHtml=/\.(html?|docx|pdf)$/i.test(f.name)||(binary[0]===80&&binary[1]===75);if(isHtml){const a=cleanContent(source);data={name:f.name.replace(/\.[^.]+$/,''),html:a.body.innerHTML,style:a.body.hasAttribute('data-logos-document')?cleanStyle(a.body.getAttribute('style'))||initialStyle:initialStyle}}else{const host=make('div');for(const line of String(source).split(/\r?\n/)){const par=make('p',line);if(!line)par.append(make('br'));host.append(par)}data={name:f.name.replace(/\.[^.]+$/,''),html:host.innerHTML,style:initialStyle}}}
-   if(switchSheet(data,null,folder,true))tell('Importado e salvo em '+folderPath(folder)+(/\.pdf$/i.test(f.name)?' · texto extraído do PDF':''));
+   else{const source=await importDocument(f),binary=new Uint8Array(await f.slice(0,2).arrayBuffer()),isHtml=/\.(html?|docx|pdf)$/i.test(f.name)||(binary[0]===80&&binary[1]===75);if(isHtml){const a=cleanContent(source);importWarning=a.body.getAttribute('data-logos-import-warning')||'';data={name:f.name.replace(/\.[^.]+$/,''),html:a.body.innerHTML,style:a.body.hasAttribute('data-logos-document')?cleanStyle(a.body.getAttribute('style'))||initialStyle:initialStyle}}else{const host=make('div');for(const line of String(source).split(/\r?\n/)){const par=make('p',line);if(!line)par.append(make('br'));host.append(par)}data={name:f.name.replace(/\.[^.]+$/,''),html:host.innerHTML,style:initialStyle}}}
+   if(switchSheet(data,null,folder,true))tell('Importado e salvo em '+folderPath(folder)+(/\.pdf$/i.test(f.name)?' · texto extraído do PDF':'')+(importWarning?' · '+importWarning:''));
   }catch(e){tell('Não foi possível abrir: '+e.message,true);modal('Não foi possível abrir o arquivo',e.message);dialog.append(button('Fechar',close))}finally{importing=false}
  };
  const safeFilename=(name,ext)=>{let base=String(name||'Documento').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim().replace(/[. ]+$/g,'');if(base.toLowerCase().endsWith('.'+ext.toLowerCase()))base=base.slice(0,-ext.length-1);return (base.slice(0,150)||'Documento')+'.'+ext};
